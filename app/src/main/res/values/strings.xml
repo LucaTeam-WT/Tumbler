@@ -206,4 +206,8 @@
     <string name="about_source_title">Source code</string>
     <string name="about_source_open">Open in browser</string>
     <string name="about_link_unavailable">No app on this device can open the link.</string>
+    <!-- App lock: the system prompt -->
+    <string name="lock_prompt_title_unlock">Unlock Tumbler</string>
+    <string name="lock_prompt_title_turn_on">Turn on app lock</string>
+    <string name="lock_prompt_credential_description">Use your screen lock to continue.</string>
 </resources>

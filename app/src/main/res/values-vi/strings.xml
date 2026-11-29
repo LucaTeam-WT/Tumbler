@@ -193,4 +193,8 @@
     <string name="about_source_title">Mã nguồn</string>
     <string name="about_source_open">Mở trong trình duyệt</string>
     <string name="about_link_unavailable">Không có ứng dụng nào trên thiết bị này mở được liên kết.</string>
+    <!-- App lock: the system prompt -->
+    <string name="lock_prompt_title_unlock">Mở khóa Tumbler</string>
+    <string name="lock_prompt_title_turn_on">Bật khóa ứng dụng</string>
+    <string name="lock_prompt_credential_description">Dùng khóa màn hình của bạn để tiếp tục.</string>
 </resources>

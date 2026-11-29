@@ -1,6 +1,7 @@
 package io.github.lucateam_wt.tumbler.di
 
 import android.content.Context
+import android.os.SystemClock
 import io.github.lucateam_wt.tumbler.backup.BackupService
 import io.github.lucateam_wt.tumbler.data.crypto.AesGcmSecretCipher
 import io.github.lucateam_wt.tumbler.data.crypto.AndroidKeystoreKeyProvider
@@ -16,6 +17,7 @@ import io.github.lucateam_wt.tumbler.data.repository.legacySecretReader
 import io.github.lucateam_wt.tumbler.domain.crypto.SecretCipher
 import io.github.lucateam_wt.tumbler.domain.repository.AccountRepository
 import io.github.lucateam_wt.tumbler.domain.repository.StorageGate
+import io.github.lucateam_wt.tumbler.lock.AppLock
 import io.github.lucateam_wt.tumbler.settings.SettingsRepository
 import io.github.lucateam_wt.tumbler.settings.SharedPreferencesSettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +68,12 @@ class AppContainer(private val context: Context) {
             context.getSharedPreferences(SharedPreferencesSettingsRepository.FILE_NAME, Context.MODE_PRIVATE),
         )
     }
+
+    /**
+     * The app lock for the process: a new process (cold start, or after process death) starts
+     * locked when the lock is on. Measures time in the background with `elapsedRealtime`.
+     */
+    val appLock: AppLock by lazy { AppLock(settingsRepository, SystemClock::elapsedRealtime) }
 
     /** Backup export and import, used by the backup screens through `BackupViewModel`. */
     internal val backupService: BackupService by lazy {
