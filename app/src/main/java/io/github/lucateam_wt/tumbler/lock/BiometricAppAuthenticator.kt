@@ -56,9 +56,16 @@ class BiometricAppAuthenticator(
         null
     }
 
+    /**
+     * The confirm-credential screen is open (below API 30): a second tap does not open another.
+     * Only this activity's authenticator remembers it, so a lost result cannot block a later one.
+     */
+    private var credentialScreenOpen = false
+
     private val credentialScreen: ActivityResultLauncher<Intent>? =
         if (prompt == null) {
             activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                credentialScreenOpen = false
                 onResult(if (it.resultCode == Activity.RESULT_OK) AuthResult.SUCCESS else AuthResult.CANCELLED)
             }
         } else {
@@ -89,8 +96,10 @@ class BiometricAppAuthenticator(
             onResult(AuthResult.UNAVAILABLE)
             return
         }
+        if (credentialScreenOpen) return
         try {
             launcher.launch(intent)
+            credentialScreenOpen = true
         } catch (_: ActivityNotFoundException) {
             onResult(AuthResult.UNAVAILABLE)
         }
