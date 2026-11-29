@@ -217,4 +217,6 @@
     <string name="settings_lock_after_5m">5 phút</string>
     <string name="settings_block_screenshots">Chặn chụp màn hình và ẩn trong ứng dụng gần đây</string>
     <string name="settings_block_screenshots_summary">Ảnh chụp và bản ghi màn hình của Tumbler sẽ để trống, và màn hình ứng dụng gần đây không hiện bản xem trước.</string>
+    <string name="settings_clear_copied_codes">Xóa mã đã sao chép</string>
+    <string name="settings_clear_copied_codes_summary">Xóa mã đã sao chép khỏi bộ nhớ tạm sau 30 giây, nếu từ đó chưa có gì khác được sao chép.</string>
 </resources>

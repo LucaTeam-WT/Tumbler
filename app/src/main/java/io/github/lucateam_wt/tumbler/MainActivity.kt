@@ -20,6 +20,7 @@ import io.github.lucateam_wt.tumbler.lock.LockState
 import io.github.lucateam_wt.tumbler.ui.TumblerApp
 import io.github.lucateam_wt.tumbler.ui.blockScreenshotsWhile
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListViewModel
+import io.github.lucateam_wt.tumbler.ui.accounts.CopiedCodeClearer
 import io.github.lucateam_wt.tumbler.ui.backup.BackupViewModel
 import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettings
 import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettingsActions
@@ -36,6 +37,7 @@ class MainActivity : FragmentActivity() {
 
     private lateinit var appLock: AppLock
     private lateinit var authenticator: BiometricAppAuthenticator
+    private lateinit var copiedCodes: CopiedCodeClearer
 
     /**
      * [AppLock.state] as Compose state. [onStart] writes it synchronously, so the first frame
@@ -51,6 +53,7 @@ class MainActivity : FragmentActivity() {
         // Before the first frame, so no screenshot or recents thumbnail of the app is ever taken unprotected.
         blockScreenshotsWhile(settings.blockScreenshots)
         appLock = container.appLock
+        copiedCodes = container.copiedCodes
         authenticator = BiometricAppAuthenticator(this, appLock::onAuthenticationResult)
         appLock.attach(authenticator)
         lockState.value = appLock.state.value
@@ -83,6 +86,7 @@ class MainActivity : FragmentActivity() {
                     appLock = appLock,
                     // Back on the lock screen leaves the app without revealing it.
                     onLeaveLocked = { moveTaskToBack(true) },
+                    onCopyCode = copiedCodes::copy,
                     themeMode = themeMode,
                     onThemeModeChange = settings::setThemeMode,
                     security = security,
@@ -102,6 +106,12 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // A rotation stops and recreates the activity; the app did not leave the screen.
         if (!isChangingConfigurations) appLock.onBackground()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // From Android 10 the clipboard can be read only with focus: an overdue removal runs now.
+        copiedCodes.onFocusChanged(hasFocus)
     }
 
     override fun onDestroy() {

@@ -40,7 +40,6 @@ import io.github.lucateam_wt.tumbler.ui.about.openLink
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListScreen
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListViewModel
 import io.github.lucateam_wt.tumbler.ui.accounts.AddAccountScreen
-import io.github.lucateam_wt.tumbler.ui.accounts.copyCodeToClipboard
 import io.github.lucateam_wt.tumbler.ui.backup.BACKUP_MIME_TYPE
 import io.github.lucateam_wt.tumbler.ui.backup.BackupDialogHost
 import io.github.lucateam_wt.tumbler.ui.backup.BackupUiState
@@ -108,7 +107,8 @@ private fun BackupUiState.shownReview(): ShownScreen? = when (this) {
  * dialog and none of the view models' UI state. The file pickers, the chosen page and the reload
  * after an import stay outside the gate, so a picker result that arrives while the app is
  * locked (for example with "Lock after: Immediately") still reaches the backup flow, which then
- * waits behind the lock screen. [onLeaveLocked] is Back on the lock screen.
+ * waits behind the lock screen. [onLeaveLocked] is Back on the lock screen. [onCopyCode] copies a
+ * code (and schedules its removal from the clipboard).
  */
 @Composable
 internal fun TumblerApp(
@@ -117,6 +117,7 @@ internal fun TumblerApp(
     lockState: LockState,
     appLock: AppLock,
     onLeaveLocked: () -> Unit,
+    onCopyCode: (String) -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     security: SecuritySettings = SecuritySettings(),
@@ -148,6 +149,7 @@ internal fun TumblerApp(
             viewModel = viewModel,
             backupViewModel = backupViewModel,
             themeMode = themeMode,
+            onCopyCode = onCopyCode,
             onThemeModeChange = onThemeModeChange,
             security = security,
             securityActions = securityActions,
@@ -179,6 +181,7 @@ private fun UnlockedApp(
     onPageChange: (Screen) -> Unit,
     viewModel: AccountListViewModel,
     backupViewModel: BackupViewModel,
+    onCopyCode: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     security: SecuritySettings,
@@ -238,7 +241,7 @@ private fun UnlockedApp(
                     Screen.LIST -> AccountListScreen(
                         state = state,
                         onAddClick = { onPageChange(Screen.ADD) },
-                        onCopyCode = { copyCodeToClipboard(context, it) },
+                        onCopyCode = onCopyCode,
                         onNextHotpCode = viewModel::nextHotpCode,
                         onDelete = viewModel::delete,
                         onActionFailureShown = viewModel::actionFailureShown,

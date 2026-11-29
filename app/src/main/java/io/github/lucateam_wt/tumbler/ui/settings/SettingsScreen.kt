@@ -196,6 +196,13 @@ private fun SecurityOptions(security: SecuritySettings, actions: SecuritySetting
         tag = SettingsTags.BLOCK_SCREENSHOTS,
         onCheckedChange = actions.onBlockScreenshotsChange,
     )
+    SwitchRow(
+        title = stringResource(R.string.settings_clear_copied_codes),
+        summary = stringResource(R.string.settings_clear_copied_codes_summary),
+        checked = security.clearCopiedCodes,
+        tag = SettingsTags.CLEAR_COPIED_CODES,
+        onCheckedChange = actions.onClearCopiedCodesChange,
+    )
 }
 
 /** Material's opacity for disabled content. */

@@ -230,4 +230,6 @@
     <string name="settings_lock_after_5m">5 minutes</string>
     <string name="settings_block_screenshots">Block screenshots and hide in recent apps</string>
     <string name="settings_block_screenshots_summary">Screenshots and screen recordings of Tumbler stay blank, and recent apps shows no preview of it.</string>
+    <string name="settings_clear_copied_codes">Clear copied codes</string>
+    <string name="settings_clear_copied_codes_summary">Remove a copied code from the clipboard after 30 seconds, if nothing else was copied since.</string>
 </resources>

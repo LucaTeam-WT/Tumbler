@@ -20,6 +20,8 @@ import io.github.lucateam_wt.tumbler.domain.repository.StorageGate
 import io.github.lucateam_wt.tumbler.lock.AppLock
 import io.github.lucateam_wt.tumbler.settings.SettingsRepository
 import io.github.lucateam_wt.tumbler.settings.SharedPreferencesSettingsRepository
+import io.github.lucateam_wt.tumbler.ui.accounts.CopiedCodeClearer
+import io.github.lucateam_wt.tumbler.ui.accounts.SystemCodeClipboard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,6 +76,22 @@ class AppContainer(private val context: Context) {
      * locked when the lock is on. Measures time in the background with `elapsedRealtime`.
      */
     val appLock: AppLock by lazy { AppLock(settingsRepository, SystemClock::elapsedRealtime) }
+
+    /** The main thread, for as long as the process runs: the removal of a copied code. */
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * Copies codes and removes a copied code from the clipboard after 30 seconds while "Clear
+     * copied codes" is on (only if the clipboard still holds that clip).
+     */
+    internal val copiedCodes: CopiedCodeClearer by lazy {
+        CopiedCodeClearer(
+            SystemCodeClipboard(context),
+            enabled = { settingsRepository.clearCopiedCodes.value },
+            clock = SystemClock::elapsedRealtime,
+            scope = mainScope,
+        )
+    }
 
     /** Backup export and import, used by the backup screens through `BackupViewModel`. */
     internal val backupService: BackupService by lazy {
