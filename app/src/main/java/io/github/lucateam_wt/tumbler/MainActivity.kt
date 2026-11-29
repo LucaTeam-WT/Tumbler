@@ -18,6 +18,7 @@ import io.github.lucateam_wt.tumbler.lock.AppLock
 import io.github.lucateam_wt.tumbler.lock.BiometricAppAuthenticator
 import io.github.lucateam_wt.tumbler.lock.LockState
 import io.github.lucateam_wt.tumbler.ui.TumblerApp
+import io.github.lucateam_wt.tumbler.ui.blockScreenshotsWhile
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListViewModel
 import io.github.lucateam_wt.tumbler.ui.backup.BackupViewModel
 import io.github.lucateam_wt.tumbler.ui.theme.TumblerTheme
@@ -45,6 +46,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         val container = (application as TumblerApplication).container
         val settings = container.settingsRepository
+        // Before the first frame, so no screenshot or recents thumbnail of the app is ever taken unprotected.
+        blockScreenshotsWhile(settings.blockScreenshots)
         appLock = container.appLock
         authenticator = BiometricAppAuthenticator(this, appLock::onAuthenticationResult)
         appLock.attach(authenticator)
