@@ -51,6 +51,8 @@ import io.github.lucateam_wt.tumbler.ui.backup.PlanReview
 import io.github.lucateam_wt.tumbler.ui.backup.ReviewNotice
 import io.github.lucateam_wt.tumbler.ui.backup.suggestedBackupFileName
 import io.github.lucateam_wt.tumbler.ui.lock.AppLockGate
+import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettings
+import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettingsActions
 import io.github.lucateam_wt.tumbler.ui.settings.SettingsScreen
 import java.time.LocalDate
 
@@ -99,7 +101,8 @@ private fun BackupUiState.shownReview(): ShownScreen? = when (this) {
  * Root of the UI: switches between the accounts list, the add screen, Settings, About and the
  * import review, and hosts the backup dialogs and the system file pickers. The backup flow lives
  * in [backupViewModel] and is never saved: after process death it starts again from the list.
- * [themeMode] is the current theme choice, shown and changed on the Settings screen.
+ * [themeMode] is the current theme choice and [security] the Security section, shown and changed on
+ * the Settings screen.
  *
  * While [lockState] is locked only the lock screen is composed ([AppLockGate]): no screen, no
  * dialog and none of the view models' UI state. The file pickers, the chosen page and the reload
@@ -116,6 +119,8 @@ internal fun TumblerApp(
     onLeaveLocked: () -> Unit,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    security: SecuritySettings = SecuritySettings(),
+    securityActions: SecuritySettingsActions = SecuritySettingsActions(),
 ) {
     // The screen chosen by the user (list, add, settings or about); the import review overrides it.
     // Kept outside the lock gate, so unlocking returns to it.
@@ -144,6 +149,8 @@ internal fun TumblerApp(
             backupViewModel = backupViewModel,
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
+            security = security,
+            securityActions = securityActions,
             onImportBackup = {
                 // A second tap while the picker opens gets false: one picker only.
                 if (backupViewModel.startImport()) {
@@ -174,6 +181,8 @@ private fun UnlockedApp(
     backupViewModel: BackupViewModel,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    security: SecuritySettings,
+    securityActions: SecuritySettingsActions,
     onImportBackup: () -> Unit,
     onChooseExportFile: () -> Unit,
 ) {
@@ -244,6 +253,8 @@ private fun UnlockedApp(
                         themeMode = themeMode,
                         onThemeModeChange = onThemeModeChange,
                         onBack = { onPageChange(Screen.LIST) },
+                        security = security,
+                        securityActions = securityActions,
                     )
                     Screen.ABOUT -> AboutScreen(
                         version = remember(context) { context.appVersion() },

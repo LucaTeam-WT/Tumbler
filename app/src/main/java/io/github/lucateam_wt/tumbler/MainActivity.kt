@@ -21,6 +21,8 @@ import io.github.lucateam_wt.tumbler.ui.TumblerApp
 import io.github.lucateam_wt.tumbler.ui.blockScreenshotsWhile
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListViewModel
 import io.github.lucateam_wt.tumbler.ui.backup.BackupViewModel
+import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettings
+import io.github.lucateam_wt.tumbler.ui.settings.SecuritySettingsActions
 import io.github.lucateam_wt.tumbler.ui.theme.TumblerTheme
 import kotlinx.coroutines.launch
 
@@ -54,7 +56,21 @@ class MainActivity : FragmentActivity() {
         lockState.value = appLock.state.value
         // For the activity's whole life, also while stopped: results arrive then too.
         lifecycleScope.launch { appLock.state.collect { lockState.value = it } }
+        val securityActions = SecuritySettingsActions(
+            // On asks for one successful prompt first; the switch follows the saved setting.
+            onAppLockChange = { on -> if (on) appLock.turnOn() else appLock.turnOff() },
+            onLockTimeoutChange = settings::setLockTimeout,
+            onBlockScreenshotsChange = settings::setBlockScreenshots,
+            onClearCopiedCodesChange = settings::setClearCopiedCodes,
+        )
         setContent {
+            val security = SecuritySettings(
+                appLockEnabled = settings.appLockEnabled.collectAsStateWithLifecycle().value,
+                authenticationAvailable = appLock.authenticationAvailable.collectAsStateWithLifecycle().value,
+                lockTimeout = settings.lockTimeout.collectAsStateWithLifecycle().value,
+                blockScreenshots = settings.blockScreenshots.collectAsStateWithLifecycle().value,
+                clearCopiedCodes = settings.clearCopiedCodes.collectAsStateWithLifecycle().value,
+            )
             // The theme choice from Settings applies to every screen and dialog at once.
             val themeMode by settings.themeMode.collectAsStateWithLifecycle()
             val darkTheme = themeMode.useDarkTheme(isSystemInDarkTheme())
@@ -69,6 +85,8 @@ class MainActivity : FragmentActivity() {
                     onLeaveLocked = { moveTaskToBack(true) },
                     themeMode = themeMode,
                     onThemeModeChange = settings::setThemeMode,
+                    security = security,
+                    securityActions = securityActions,
                 )
             }
         }

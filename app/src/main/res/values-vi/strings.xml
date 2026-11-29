@@ -204,4 +204,17 @@
     <string name="lock_failed">Không xác nhận được đó là bạn. Hãy thử lại.</string>
     <string name="lock_paused_message">Khóa ứng dụng đang tạm dừng vì thiết bị này chưa có khóa màn hình. Hãy đặt mã PIN, hình mở khóa hoặc mật khẩu trong cài đặt thiết bị để dùng lại.</string>
     <string name="lock_open_paused">Mở Tumbler</string>
+    <!-- Settings: Security -->
+    <string name="settings_security">Bảo mật</string>
+    <string name="settings_app_lock">Khóa ứng dụng</string>
+    <string name="settings_app_lock_summary">Yêu cầu khóa màn hình hoặc sinh trắc học để mở Tumbler.</string>
+    <string name="settings_app_lock_unavailable">Hãy đặt khóa màn hình (mã PIN, hình mở khóa hoặc mật khẩu) trên thiết bị này để dùng khóa ứng dụng.</string>
+    <string name="settings_app_lock_paused">Đang tạm dừng: thiết bị này chưa có khóa màn hình nên Tumbler không thể yêu cầu. Hãy đặt khóa màn hình trong cài đặt thiết bị để dùng lại khóa ứng dụng.</string>
+    <string name="settings_lock_after">Khóa sau khi rời ứng dụng</string>
+    <string name="settings_lock_after_immediately">Ngay lập tức</string>
+    <string name="settings_lock_after_30s">30 giây</string>
+    <string name="settings_lock_after_1m">1 phút</string>
+    <string name="settings_lock_after_5m">5 phút</string>
+    <string name="settings_block_screenshots">Chặn chụp màn hình và ẩn trong ứng dụng gần đây</string>
+    <string name="settings_block_screenshots_summary">Ảnh chụp và bản ghi màn hình của Tumbler sẽ để trống, và màn hình ứng dụng gần đây không hiện bản xem trước.</string>
 </resources>
