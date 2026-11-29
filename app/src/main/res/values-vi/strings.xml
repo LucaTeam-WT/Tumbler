@@ -197,4 +197,11 @@
     <string name="lock_prompt_title_unlock">Mở khóa Tumbler</string>
     <string name="lock_prompt_title_turn_on">Bật khóa ứng dụng</string>
     <string name="lock_prompt_credential_description">Dùng khóa màn hình của bạn để tiếp tục.</string>
+    <!-- App lock: the lock screen -->
+    <string name="lock_title">Tumbler đang bị khóa</string>
+    <string name="lock_message">Mở khóa để xem mã của bạn.</string>
+    <string name="lock_unlock">Mở khóa</string>
+    <string name="lock_failed">Không xác nhận được đó là bạn. Hãy thử lại.</string>
+    <string name="lock_paused_message">Khóa ứng dụng đang tạm dừng vì thiết bị này chưa có khóa màn hình. Hãy đặt mã PIN, hình mở khóa hoặc mật khẩu trong cài đặt thiết bị để dùng lại.</string>
+    <string name="lock_open_paused">Mở Tumbler</string>
 </resources>
