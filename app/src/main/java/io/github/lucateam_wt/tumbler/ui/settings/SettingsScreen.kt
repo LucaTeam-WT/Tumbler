@@ -68,9 +68,10 @@ internal data class SecuritySettings(
 )
 
 /**
- * What the Security section's controls do. [onAppLockChange] with `true` must not turn the lock
- * on by itself: the app shows the system prompt first (`AppLock.turnOn`), and the switch follows
- * the saved setting.
+ * What the Security section's controls do. [onAppLockChange] must not change the lock by
+ * itself: the app shows the system prompt first (`AppLock.turnOn` / `AppLock.turnOff`; turning
+ * off needs none only while the device has no screen lock), and the switch follows the saved
+ * setting, so a cancelled prompt leaves it where it was.
  */
 internal class SecuritySettingsActions(
     val onAppLockChange: (Boolean) -> Unit = {},

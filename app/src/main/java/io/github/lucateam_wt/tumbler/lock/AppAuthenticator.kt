@@ -7,6 +7,9 @@ enum class AuthPurpose {
 
     /** Turn the app lock on in Settings: one success first, so the user cannot lock themselves out. */
     TURN_ON,
+
+    /** Turn the app lock off in Settings: one success first, unless the device has no screen lock. */
+    TURN_OFF,
 }
 
 /** The outcome of one [AppAuthenticator.authenticate]. */

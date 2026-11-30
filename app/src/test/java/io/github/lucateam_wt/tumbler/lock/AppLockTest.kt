@@ -254,17 +254,169 @@ class AppLockTest {
         assertFalse(lock.authenticationAvailable.value)
     }
 
+    /** A cold start with the lock on, unlocked by one prompt: the app as Settings sees it. */
+    private fun unlockedWithLockOn(timeout: LockTimeout = LockTimeout.MINUTE_1): AppLock =
+        coldStart(lockOn = true, timeout = timeout).also {
+            it.unlock()
+            it.onAuthenticationResult(AuthResult.SUCCESS)
+            authenticator.prompts.clear()
+        }
+
     @Test
-    fun `turning it off saves off and keeps the app open`() {
+    fun `turning the lock off with a screen lock needs a prompt first`() {
+        val lock = unlockedWithLockOn()
+
+        lock.turnOff()
+
+        assertEquals(listOf(AuthPurpose.TURN_OFF), authenticator.prompts)
+        assertTrue("still on before the prompt succeeded", settings.appLockEnabled.value)
+        assertEquals(LockState.Unlocked, lock.state.value)
+    }
+
+    @Test
+    fun `a successful turn-off prompt saves off and keeps the app open`() {
+        val lock = unlockedWithLockOn()
+        lock.turnOff()
+
+        lock.onAuthenticationResult(AuthResult.SUCCESS)
+        lock.awayFor(600_000)
+
+        assertFalse(settings.appLockEnabled.value)
+        assertEquals("off", preferences.values[SharedPreferencesSettingsRepository.KEY_APP_LOCK])
+        assertEquals(LockState.Unlocked, lock.state.value)
+    }
+
+    @Test
+    fun `a cancelled, failed or unavailable turn-off prompt leaves the lock on`() {
+        val lock = unlockedWithLockOn(timeout = LockTimeout.IMMEDIATELY)
+        for (result in listOf(AuthResult.CANCELLED, AuthResult.FAILED, AuthResult.UNAVAILABLE)) {
+            lock.turnOff()
+
+            lock.onAuthenticationResult(result)
+
+            assertTrue(result.name, settings.appLockEnabled.value)
+            assertEquals(result.name, "on", preferences.values[SharedPreferencesSettingsRepository.KEY_APP_LOCK])
+            assertEquals("no failure notice outside the lock screen", LockState.Unlocked, lock.state.value)
+        }
+        assertEquals(List(3) { AuthPurpose.TURN_OFF }, authenticator.prompts)
+        lock.awayFor(0)
+        assertEquals("the lock still works", locked, lock.state.value)
+    }
+
+    @Test
+    fun `a late second result for a turn-off prompt does not turn the lock off`() {
+        val lock = unlockedWithLockOn()
+        lock.turnOff()
+        lock.onAuthenticationResult(AuthResult.CANCELLED)
+
+        lock.onAuthenticationResult(AuthResult.SUCCESS)
+
+        assertTrue(settings.appLockEnabled.value)
+    }
+
+    @Test
+    fun `an unlock prompt's success does not turn the lock off`() {
         val lock = coldStart(lockOn = true)
         lock.unlock()
+
         lock.onAuthenticationResult(AuthResult.SUCCESS)
+
+        assertTrue(settings.appLockEnabled.value)
+    }
+
+    @Test
+    fun `turning the lock off without a screen lock needs no prompt`() {
+        authenticator.available = false
+        val lock = coldStart(lockOn = true)
+        lock.openWhilePaused()
 
         lock.turnOff()
         lock.awayFor(600_000)
 
+        assertEquals(emptyList<AuthPurpose>(), authenticator.prompts)
         assertFalse(settings.appLockEnabled.value)
         assertEquals(LockState.Unlocked, lock.state.value)
+    }
+
+    @Test
+    fun `turning the lock off checks the screen lock again first`() {
+        // Removed while Settings showed: off at once.
+        val lock = unlockedWithLockOn()
+        authenticator.available = false
+
+        lock.turnOff()
+
+        assertEquals(emptyList<AuthPurpose>(), authenticator.prompts)
+        assertFalse(settings.appLockEnabled.value)
+    }
+
+    @Test
+    fun `turning the lock off asks again once the screen lock is back`() {
+        authenticator.available = false
+        val lock = coldStart(lockOn = true)
+        lock.openWhilePaused()
+        authenticator.available = true
+
+        lock.turnOff()
+
+        assertEquals(listOf(AuthPurpose.TURN_OFF), authenticator.prompts)
+        assertTrue(settings.appLockEnabled.value)
+    }
+
+    @Test
+    fun `a turn-off prompt that reports no screen lock leaves it on and the next tap turns it off`() {
+        val lock = unlockedWithLockOn()
+        lock.turnOff()
+        authenticator.available = false
+
+        lock.onAuthenticationResult(AuthResult.UNAVAILABLE)
+        assertTrue("not a success", settings.appLockEnabled.value)
+        assertFalse(lock.authenticationAvailable.value)
+
+        lock.turnOff()
+
+        assertEquals(listOf(AuthPurpose.TURN_OFF), authenticator.prompts)
+        assertFalse(settings.appLockEnabled.value)
+    }
+
+    @Test
+    fun `turning off while already off does nothing`() {
+        val lock = coldStart(lockOn = false)
+
+        lock.turnOff()
+
+        assertEquals(emptyList<AuthPurpose>(), authenticator.prompts)
+        assertFalse(settings.appLockEnabled.value)
+        assertEquals(LockState.Unlocked, lock.state.value)
+    }
+
+    @Test
+    fun `a turn-off credential screen that outlasts the timeout locks, and its success still turns the lock off`() {
+        // Below API 30 the credential screen is an activity: it stops ours, and its result
+        // arrives after our onStart, when the timeout may already have locked the app.
+        val lock = unlockedWithLockOn(timeout = LockTimeout.IMMEDIATELY)
+        lock.turnOff()
+        lock.awayFor(5_000)
+        assertEquals(locked, lock.state.value)
+
+        lock.onAuthenticationResult(AuthResult.SUCCESS)
+
+        assertFalse(settings.appLockEnabled.value)
+        assertEquals(LockState.Unlocked, lock.state.value)
+        assertFalse(lock.takeAutoPrompt())
+    }
+
+    @Test
+    fun `a cancelled turn-off credential screen that outlasts the timeout stays locked and on`() {
+        val lock = unlockedWithLockOn(timeout = LockTimeout.IMMEDIATELY)
+        lock.turnOff()
+        lock.awayFor(5_000)
+
+        lock.onAuthenticationResult(AuthResult.CANCELLED)
+
+        assertTrue(settings.appLockEnabled.value)
+        assertEquals(locked, lock.state.value)
+        assertTrue("the lock screen prompts by itself", lock.takeAutoPrompt())
     }
 
     @Test

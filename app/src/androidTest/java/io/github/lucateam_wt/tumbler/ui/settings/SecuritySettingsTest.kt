@@ -46,8 +46,8 @@ import org.junit.Test
 
 /**
  * The Security section of Settings, wired like the app (the real [AppLock] over a test settings
- * file, a fake prompt): turning the lock on needs a successful prompt, the unavailable and paused
- * states, "Lock after", the two other switches, TalkBack roles and font scale 1.3.
+ * file, a fake prompt): turning the lock on or off needs a successful prompt (off needs none
+ * while paused), the unavailable and paused states, "Lock after", the two other switches, TalkBack roles and font scale 1.3.
  */
 class SecuritySettingsTest {
 
@@ -155,15 +155,36 @@ class SecuritySettingsTest {
     }
 
     @Test
-    fun turningTheLockOffNeedsNoPrompt() {
+    fun turningTheLockOffNeedsASuccessfulPrompt() {
         show(lockOn = true)
-        val prompts = authenticator.prompts.size
 
         tag(SettingsTags.APP_LOCK).assertIsOn().performClick()
 
+        assertEquals(listOf(AuthPurpose.TURN_OFF), authenticator.prompts)
+        tag(SettingsTags.APP_LOCK).assertIsOn()
+        assertTrue(settings.appLockEnabled.value)
+
+        authenticator.complete(AuthResult.SUCCESS)
+        composeRule.waitForIdle()
+
         tag(SettingsTags.APP_LOCK).assertIsOff()
         assertFalse(settings.appLockEnabled.value)
-        assertEquals(prompts, authenticator.prompts.size)
+    }
+
+    @Test
+    fun aCancelledOrFailedTurnOffPromptLeavesTheLockOn() {
+        show(lockOn = true)
+
+        for (result in listOf(AuthResult.CANCELLED, AuthResult.FAILED)) {
+            tag(SettingsTags.APP_LOCK).performClick()
+            authenticator.complete(result)
+            composeRule.waitForIdle()
+
+            tag(SettingsTags.APP_LOCK).assertIsOn()
+            assertTrue(result.name, settings.appLockEnabled.value)
+        }
+        assertEquals(listOf(AuthPurpose.TURN_OFF, AuthPurpose.TURN_OFF), authenticator.prompts)
+        tag(SettingsTags.lockAfterOption(LockTimeout.MINUTE_1)).assertIsEnabled()
     }
 
     @Test
@@ -177,7 +198,7 @@ class SecuritySettingsTest {
     }
 
     @Test
-    fun aLockThatIsOnWithoutAScreenLockShowsThePausedNoticeAndCanBeTurnedOff() {
+    fun aLockThatIsOnWithoutAScreenLockShowsThePausedNoticeAndTurnsOffWithoutAPrompt() {
         authenticator.available = false
         show(lockOn = true)
 
@@ -186,6 +207,7 @@ class SecuritySettingsTest {
 
         tag(SettingsTags.APP_LOCK).assertIsOff()
         assertFalse(settings.appLockEnabled.value)
+        assertEquals(emptyList<AuthPurpose>(), authenticator.prompts)
     }
 
     @Test

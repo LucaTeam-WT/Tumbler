@@ -209,6 +209,7 @@
     <!-- App lock: the system prompt -->
     <string name="lock_prompt_title_unlock">Unlock Tumbler</string>
     <string name="lock_prompt_title_turn_on">Turn on app lock</string>
+    <string name="lock_prompt_title_turn_off">Turn off app lock</string>
     <string name="lock_prompt_credential_description">Use your screen lock to continue.</string>
     <!-- App lock: the lock screen -->
     <string name="lock_title">Tumbler is locked</string>

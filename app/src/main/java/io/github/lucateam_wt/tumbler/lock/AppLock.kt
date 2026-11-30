@@ -121,21 +121,36 @@ class AppLock(private val settings: SettingsRepository, clock: () -> Long) {
         start(AuthPurpose.TURN_ON)
     }
 
-    /** The Settings switch turned off. The app is unlocked anyway while Settings shows. */
+    /**
+     * The Settings switch turned off: asks for one successful authentication before the lock is
+     * saved as off, like [turnOn], so whoever holds the open app cannot remove the lock quietly.
+     * Without a screen lock (the lock is paused, no prompt could work) it turns off at once, so
+     * the owner is never stuck with a lock they cannot turn off.
+     */
     fun turnOff() {
-        settings.setAppLockEnabled(false)
-        policy.unlock()
-        failed = false
-        publish()
+        if (!settings.appLockEnabled.value) return
+        refreshAvailability()
+        if (available.value) {
+            start(AuthPurpose.TURN_OFF)
+            return
+        }
+        disable()
     }
 
-    /** The outcome of the prompt [unlock] or [turnOn] showed. */
+    /**
+     * The outcome of the prompt [unlock], [turnOn] or [turnOff] showed. Only a success changes
+     * the setting; a turn-off prompt that did not succeed leaves the lock on.
+     */
     fun onAuthenticationResult(result: AuthResult) {
         val purpose = pending ?: return
         pending = null
         when (result) {
             AuthResult.SUCCESS -> {
-                if (purpose == AuthPurpose.TURN_ON) settings.setAppLockEnabled(true)
+                when (purpose) {
+                    AuthPurpose.UNLOCK -> Unit
+                    AuthPurpose.TURN_ON -> settings.setAppLockEnabled(true)
+                    AuthPurpose.TURN_OFF -> settings.setAppLockEnabled(false)
+                }
                 policy.unlock()
                 failed = false
             }
@@ -147,6 +162,14 @@ class AppLock(private val settings: SettingsRepository, clock: () -> Long) {
                 failed = purpose == AuthPurpose.UNLOCK && available.value
             }
         }
+        publish()
+    }
+
+    /** Saves the lock as off without a prompt (none could work); the app is unlocked anyway while Settings shows. */
+    private fun disable() {
+        settings.setAppLockEnabled(false)
+        policy.unlock()
+        failed = false
         publish()
     }
 

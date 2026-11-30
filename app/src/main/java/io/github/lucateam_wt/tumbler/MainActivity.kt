@@ -60,7 +60,8 @@ class MainActivity : FragmentActivity() {
         // For the activity's whole life, also while stopped: results arrive then too.
         lifecycleScope.launch { appLock.state.collect { lockState.value = it } }
         val securityActions = SecuritySettingsActions(
-            // On asks for one successful prompt first; the switch follows the saved setting.
+            // On and off ask for one successful prompt first (off needs none without a screen
+            // lock); the switch follows the saved setting.
             onAppLockChange = { on -> if (on) appLock.turnOn() else appLock.turnOff() },
             onLockTimeoutChange = settings::setLockTimeout,
             onBlockScreenshotsChange = settings::setBlockScreenshots,

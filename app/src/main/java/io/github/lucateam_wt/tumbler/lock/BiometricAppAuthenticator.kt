@@ -115,6 +115,7 @@ private val AuthPurpose.title: Int
     get() = when (this) {
         AuthPurpose.UNLOCK -> R.string.lock_prompt_title_unlock
         AuthPurpose.TURN_ON -> R.string.lock_prompt_title_turn_on
+        AuthPurpose.TURN_OFF -> R.string.lock_prompt_title_turn_off
     }
 
 /**
