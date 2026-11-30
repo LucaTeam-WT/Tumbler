@@ -9,6 +9,12 @@
     <string name="accounts_load_failed_title">Accounts could not be loaded</string>
     <string name="accounts_load_failed_body">The accounts could not be read from storage. Restart the app and try again.</string>
     <string name="accounts_action_failed">That did not work: storage failed. Please try again.</string>
+    <string name="accounts_search">Search accounts</string>
+    <string name="accounts_search_hint">Search by issuer or name</string>
+    <string name="accounts_search_close">Close search</string>
+    <string name="accounts_search_clear">Clear search</string>
+    <string name="accounts_no_matches_title">No matching accounts</string>
+    <string name="accounts_no_matches_body">Try another issuer or account name.</string>
     <string name="account_code_copied">Code copied</string>
     <string name="account_next_code">Next code</string>
     <string name="account_hotp_no_code_placeholder">••• •••</string>

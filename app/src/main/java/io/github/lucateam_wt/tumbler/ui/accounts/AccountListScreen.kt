@@ -1,5 +1,7 @@
 package io.github.lucateam_wt.tumbler.ui.accounts
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -7,6 +9,14 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -15,13 +25,12 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +38,13 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +57,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -51,6 +68,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -73,6 +92,16 @@ private const val CONTENT_FADE_MILLIS = 300
 /** One tick of the view model; the shared countdown sweep lasts exactly this long. */
 private const val SWEEP_MILLIS = 1000
 
+/**
+ * Narrowest a card gets in the grid: phones in portrait (up to about 660 dp wide) show one column,
+ * landscape phones, foldables and tablets two or more.
+ */
+private val CARD_MIN_WIDTH = 320.dp
+
+/** Size of the round icon of the empty and no-match states. */
+private val STATE_ICON_SIZE = 72.dp
+private val STATE_ICON_PADDING = 20.dp
+
 /** Room under the last card so the add button never covers it. */
 private val FAB_CLEARANCE = 88.dp
 
@@ -89,6 +118,13 @@ internal object AccountListTags {
     const val ADD_BUTTON = "account-add-button"
     const val AVATAR = "account-avatar"
     const val RING = "account-ring"
+    const val GRID = "account-grid"
+    const val SEARCH_BUTTON = "account-search-button"
+    const val SEARCH_FIELD = "account-search-field"
+    const val SEARCH_CLOSE = "account-search-close"
+    const val SEARCH_CLEAR = "account-search-clear"
+    const val NO_MATCHES = "account-no-matches"
+    const val EMPTY = "account-empty"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,6 +157,21 @@ fun AccountListScreen(
     val access = drawerAccess(state)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val sweep = rememberSharedSweep(state.clockSecond)
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+
+    // Search: kept in memory only (`remember`, not `rememberSaveable`), never logged or stored.
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val searchable = !migrating && !state.isLoading && state.accounts.isNotEmpty()
+    fun closeSearch() {
+        searchOpen = false
+        query = ""
+    }
+    // Nothing left to search (the last account was deleted, or a migration started): close it.
+    LaunchedEffect(searchable) {
+        if (!searchable) closeSearch()
+    }
+    BackHandler(enabled = searchOpen) { closeSearch() }
 
     // The migration can start while the drawer is open (or it comes back open after process death).
     LaunchedEffect(access) {
@@ -189,11 +240,43 @@ fun AccountListScreen(
         gesturesEnabled = access != DrawerAccess.HIDDEN,
     ) {
         Scaffold(
+            modifier = Modifier.nestedScroll(topBarScroll.nestedScrollConnection),
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.accounts_title)) },
+                    title = {
+                        if (searchOpen) {
+                            SearchField(query = query, onQueryChange = { query = it })
+                        } else {
+                            Text(stringResource(R.string.accounts_title))
+                        }
+                    },
+                    scrollBehavior = topBarScroll,
+                    actions = {
+                        if (searchOpen && query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }, modifier = Modifier.testTag(AccountListTags.SEARCH_CLEAR)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.accounts_search_clear),
+                                )
+                            }
+                        } else if (!searchOpen && searchable) {
+                            IconButton(onClick = { searchOpen = true }, modifier = Modifier.testTag(AccountListTags.SEARCH_BUTTON)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search),
+                                    contentDescription = stringResource(R.string.accounts_search),
+                                )
+                            }
+                        }
+                    },
                     navigationIcon = {
-                        if (access != DrawerAccess.HIDDEN) {
+                        if (searchOpen) {
+                            IconButton(onClick = { closeSearch() }, modifier = Modifier.testTag(AccountListTags.SEARCH_CLOSE)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arrow_back),
+                                    contentDescription = stringResource(R.string.accounts_search_close),
+                                )
+                            }
+                        } else if (access != DrawerAccess.HIDDEN) {
                             IconButton(
                                 onClick = { scope.launch { drawerState.open() } },
                                 modifier = Modifier.testTag(DrawerTags.OPEN_BUTTON),
@@ -212,6 +295,10 @@ fun AccountListScreen(
                     FloatingActionButton(
                         onClick = onAddClick,
                         modifier = Modifier.testTag(AccountListTags.ADD_BUTTON),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        // Depth by color, not by a shadow.
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     ) {
                         // Icon-only button: it gets its accessible name only from the icon, so the icon
                         // carries the description (null would make TalkBack announce an unnamed button).
@@ -286,16 +373,27 @@ fun AccountListScreen(
                                 body = stringResource(R.string.accounts_load_failed_body),
                                 modifier = frame.padding(innerPadding),
                             )
+                        // The add button is the one call to action; the text points at it.
                         ContentKind.Empty ->
                             MessageState(
                                 title = stringResource(R.string.accounts_empty_title),
                                 body = stringResource(R.string.accounts_empty_body),
-                                modifier = frame.padding(innerPadding),
+                                icon = R.drawable.ic_lock,
+                                modifier = frame.padding(innerPadding).testTag(AccountListTags.EMPTY),
                             )
                         ContentKind.List -> {
-                            val accounts = if (exiting) lastAccounts[0].orEmpty() else state.accounts
-                            LazyColumn(
-                                modifier = frame,
+                            val all = if (exiting) lastAccounts[0].orEmpty() else state.accounts
+                            val accounts = remember(all, query) { filterAccounts(all, query) }
+                            if (accounts.isEmpty()) {
+                                MessageState(
+                                    title = stringResource(R.string.accounts_no_matches_title),
+                                    body = stringResource(R.string.accounts_no_matches_body),
+                                    icon = R.drawable.ic_search,
+                                    modifier = frame.padding(innerPadding).testTag(AccountListTags.NO_MATCHES),
+                                )
+                            } else LazyVerticalGrid(
+                                columns = GridCells.Adaptive(CARD_MIN_WIDTH),
+                                modifier = frame.testTag(AccountListTags.GRID),
                                 contentPadding = PaddingValues(
                                     start = innerPadding.calculateStartPadding(layoutDirection) + Spacing.screen,
                                     top = innerPadding.calculateTopPadding() + Spacing.s,
@@ -303,9 +401,10 @@ fun AccountListScreen(
                                     bottom = innerPadding.calculateBottomPadding() + FAB_CLEARANCE,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                             ) {
                                 if (state.loadFailed) {
-                                    item(key = "load-failed") {
+                                    item(key = "load-failed", span = { GridItemSpan(maxLineSpan) }) {
                                         Text(
                                             text = stringResource(R.string.accounts_load_failed_body),
                                             style = MaterialTheme.typography.bodyMedium,
@@ -367,6 +466,36 @@ fun AccountListScreen(
 }
 
 /**
+ * The search text field shown in the top bar while search is open. It takes the focus when it
+ * appears. The keyboard is asked not to correct the text; the query only filters the list in
+ * memory and is never saved.
+ */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(AccountListTags.SEARCH_FIELD),
+        placeholder = { Text(stringResource(R.string.accounts_search_hint), maxLines = 1) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
+}
+
+/**
  * The screen's one countdown sweep: a value that goes from 0 to 1 over each second, restarted
  * whenever [clockSecond] (the view model's tick) changes. Every card's ring reads it while it
  * draws, so there is no timer or animation per card, and a frame of the sweep redraws the rings
@@ -403,12 +532,24 @@ private fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MessageState(title: String, body: String, modifier: Modifier = Modifier) {
+private fun MessageState(title: String, body: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
     Column(
         modifier = modifier.padding(Spacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (icon != null) {
+            // Decorative: the title says what the state is.
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(STATE_ICON_PADDING).size(STATE_ICON_SIZE - STATE_ICON_PADDING * 2),
+                )
+            }
+            Spacer(Modifier.height(Spacing.l))
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
