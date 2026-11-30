@@ -44,12 +44,13 @@
     <string name="delete_dialog_confirm">Delete</string>
 
     <string name="add_title">Add account</string>
+    <string name="add_intro">Copy the otpauth:// link from the two-step setup page of the service, then paste it here.</string>
     <string name="add_link_label">otpauth:// link</string>
-    <string name="add_link_hint">Paste the link from the setup page of the service.</string>
+    <string name="add_link_hint">It starts with otpauth://totp/ or otpauth://hotp/.</string>
     <string name="add_back">Back</string>
     <string name="add_save">Save</string>
     <string name="add_cancel">Cancel</string>
-    <string name="add_error_invalid_link">This is not a valid otpauth:// link.</string>
+    <string name="add_error_invalid_link">This link could not be read. Check that you copied the whole otpauth:// link.</string>
     <string name="add_error_storage">The account could not be saved. Please try again.</string>
     <string name="add_error_storage_key">The account could not be saved: start a new storage key first, from the message on the accounts list.</string>
     <plurals name="add_error_label_too_long">

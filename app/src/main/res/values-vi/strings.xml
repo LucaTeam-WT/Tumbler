@@ -43,12 +43,13 @@
     <string name="delete_dialog_confirm">Xóa</string>
 
     <string name="add_title">Thêm tài khoản</string>
+    <string name="add_intro">Sao chép liên kết otpauth:// từ trang thiết lập xác minh hai bước của dịch vụ, rồi dán vào đây.</string>
     <string name="add_link_label">Liên kết otpauth://</string>
-    <string name="add_link_hint">Dán liên kết từ trang thiết lập của dịch vụ.</string>
+    <string name="add_link_hint">Liên kết bắt đầu bằng otpauth://totp/ hoặc otpauth://hotp/.</string>
     <string name="add_back">Quay lại</string>
     <string name="add_save">Lưu</string>
     <string name="add_cancel">Hủy</string>
-    <string name="add_error_invalid_link">Đây không phải là liên kết otpauth:// hợp lệ.</string>
+    <string name="add_error_invalid_link">Không đọc được liên kết này. Hãy kiểm tra bạn đã sao chép toàn bộ liên kết otpauth://.</string>
     <string name="add_error_storage">Không thể lưu tài khoản. Vui lòng thử lại.</string>
     <string name="add_error_storage_key">Không thể lưu tài khoản: hãy tạo khóa lưu trữ mới trước, từ thông báo trên danh sách tài khoản.</string>
     <plurals name="add_error_label_too_long">
