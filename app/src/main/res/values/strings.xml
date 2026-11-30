@@ -31,7 +31,10 @@
     <string name="account_unavailable_body">This account cannot be decrypted on this device, so no code can be shown. You can delete it.</string>
     <string name="account_temporarily_unavailable_title">Code temporarily unavailable</string>
     <string name="account_temporarily_unavailable_body">The secure storage could not be used this time. Try again.</string>
-    <string name="account_seconds_remaining">%1$d seconds left</string>
+    <plurals name="account_seconds_remaining">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
     <string name="account_next_totp_code_description">Next code %1$s</string>
     <string name="account_next_label">Next</string>
     <!-- What TalkBack reads for an account card: "Issuer, account name", then "Code 1 2 3 4 5 6". -->

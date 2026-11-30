@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -271,7 +272,7 @@ internal fun cardDescription(item: AccountItem): String {
         is AccountItem.TotpItem -> {
             parts += stringResource(R.string.account_card_code, spokenDigits(item.code))
             item.nextCode?.let { parts += stringResource(R.string.account_next_totp_code_description, spokenDigits(it)) }
-            parts += stringResource(R.string.account_seconds_remaining, item.secondsRemaining)
+            parts += pluralStringResource(R.plurals.account_seconds_remaining, item.secondsRemaining, item.secondsRemaining)
         }
         is AccountItem.HotpItem -> {
             parts += if (item.code != null) {

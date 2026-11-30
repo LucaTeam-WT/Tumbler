@@ -67,7 +67,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -390,6 +393,7 @@ fun AccountListScreen(
                                     title = stringResource(R.string.accounts_no_matches_title),
                                     body = stringResource(R.string.accounts_no_matches_body),
                                     icon = R.drawable.ic_search,
+                                    announce = true,
                                     modifier = frame.padding(innerPadding).testTag(AccountListTags.NO_MATCHES),
                                 )
                             } else LazyVerticalGrid(
@@ -533,7 +537,13 @@ private fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MessageState(title: String, body: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
+private fun MessageState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    announce: Boolean = false,
+) {
     Column(
         modifier = modifier.padding(Spacing.xl),
         verticalArrangement = Arrangement.Center,
@@ -555,6 +565,11 @@ private fun MessageState(title: String, body: String, modifier: Modifier = Modif
             text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics {
+                heading()
+                // Said once when it appears (for example while typing a search), never repeated.
+                if (announce) liveRegion = LiveRegionMode.Polite
+            },
         )
         Spacer(Modifier.height(Spacing.s))
         Text(

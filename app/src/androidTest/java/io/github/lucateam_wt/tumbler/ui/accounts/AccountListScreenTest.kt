@@ -39,6 +39,10 @@ class AccountListScreenTest {
 
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
 
+    /** What the card description says about [seconds] seconds left (a plural). */
+    private fun secondsLeft(seconds: Int) =
+        composeRule.activity.resources.getQuantityString(R.plurals.account_seconds_remaining, seconds, seconds)
+
     private val totp = AccountItem.TotpItem(
         id = "t1",
         issuer = "Example",
@@ -179,7 +183,7 @@ class AccountListScreenTest {
         composeRule.onNodeWithText("123 456").assertIsDisplayed()
         composeRule.onNodeWithText("Example").assertIsDisplayed()
         composeRule.onNodeWithText("alice").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -635,19 +639,19 @@ class AccountListScreenTest {
     fun ringDescriptionIsOneNodeThatFollowsTheSecondsWhileTheRingSweeps() {
         composeRule.mainClock.autoAdvance = false
         val item = showChanging(totp)
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12), substring = true).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertExists()
 
         item.value = totp.copy(secondsRemaining = 11)
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeBy(500)
 
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 11), substring = true).assertExists()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12), substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(secondsLeft(11), substring = true).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertDoesNotExist()
 
         // The period restarts: the description follows, still a single node.
         item.value = totp.copy(secondsRemaining = 30)
         composeRule.mainClock.advanceTimeBy(1_500)
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 30), substring = true).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(30), substring = true).assertExists()
     }
 
     private val longIssuer ="An extremely long issuer name that keeps going ".repeat(6).trim()
@@ -688,7 +692,7 @@ class AccountListScreenTest {
         )
         // The code and the countdown are still shown.
         composeRule.onNodeWithText("654 321").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 7), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(7), substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -698,7 +702,7 @@ class AccountListScreenTest {
         assertEquals(true, longIssuer in row(longTotp).mergedTexts())
         assertEquals(true, longAccountName in row(longTotp).mergedTexts())
         composeRule.onNodeWithText("654 321").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 7), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(7), substring = true).assertIsDisplayed()
     }
 
     @Test

@@ -10,7 +10,7 @@
     <string name="accounts_load_failed_body">Không thể đọc tài khoản từ bộ nhớ. Hãy khởi động lại ứng dụng và thử lại.</string>
     <string name="accounts_action_failed">Thao tác không thành công do lỗi lưu trữ. Vui lòng thử lại.</string>
     <string name="accounts_search">Tìm tài khoản</string>
-    <string name="accounts_search_hint">Tìm theo nhà cung cấp hoặc tên</string>
+    <string name="accounts_search_hint">Tìm nhà cung cấp hoặc tên</string>
     <string name="accounts_search_close">Đóng tìm kiếm</string>
     <string name="accounts_search_clear">Xóa nội dung tìm kiếm</string>
     <string name="accounts_no_matches_title">Không có tài khoản phù hợp</string>
@@ -31,7 +31,9 @@
     <string name="account_unavailable_body">Không thể giải mã tài khoản này trên thiết bị này nên không thể hiển thị mã. Bạn có thể xóa tài khoản.</string>
     <string name="account_temporarily_unavailable_title">Mã tạm thời không có</string>
     <string name="account_temporarily_unavailable_body">Lúc này chưa dùng được bộ nhớ an toàn. Hãy thử lại.</string>
-    <string name="account_seconds_remaining">Còn %1$d giây</string>
+    <plurals name="account_seconds_remaining">
+        <item quantity="other">Còn %1$d giây</item>
+    </plurals>
     <string name="account_next_totp_code_description">Mã tiếp theo %1$s</string>
     <string name="account_next_label">Tiếp theo</string>
     <string name="account_card_name">%1$s, %2$s</string>
