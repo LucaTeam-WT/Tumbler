@@ -1,52 +1,38 @@
 package io.github.lucateam_wt.tumbler.ui.accounts
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,19 +57,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -92,24 +82,10 @@ import io.github.lucateam_wt.tumbler.ui.navigation.AppDrawerSheet
 import io.github.lucateam_wt.tumbler.ui.navigation.DrawerAccess
 import io.github.lucateam_wt.tumbler.ui.navigation.DrawerTags
 import io.github.lucateam_wt.tumbler.ui.navigation.drawerAccess
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** Seconds left at which the countdown switches to the attention color. */
-private const val ATTENTION_SECONDS = 5
-
-/** From this font scale on, the code moves under the names so nothing gets squeezed or clipped. */
-private const val STACKED_FONT_SCALE = 1.5f
-
-/** From this font scale on, issuer and account name may use two lines instead of one. */
-private const val LARGE_FONT_SCALE = 1.3f
-
-/** Duration of every part of the entrance of the next TOTP code (fade, expand, slide). */
-private const val NEXT_CODE_MOTION_MILLIS = 400
-
-/** Duration of the exit of the next TOTP code (fade, shrink, slide). */
-internal const val NEXT_CODE_EXIT_MILLIS = 300
-
-/** Motion of rows when accounts are added, deleted or reordered. */
+/** Motion of cards when accounts are added, deleted or reordered. */
 private const val ITEM_FADE_IN_MILLIS = 250
 private const val ITEM_FADE_OUT_MILLIS = 200
 private const val ITEM_PLACEMENT_MILLIS = 300
@@ -117,85 +93,43 @@ private const val ITEM_PLACEMENT_MILLIS = 300
 /** Crossfade between the loading, empty, error and list states. */
 private const val CONTENT_FADE_MILLIS = 300
 
-/** One tick of the view model; the ring sweeps for exactly this long. */
-private const val RING_SWEEP_MILLIS = 1000
+/** One tick of the view model; the shared countdown sweep lasts exactly this long. */
+private const val SWEEP_MILLIS = 1000
 
-/** Fade of the ring color when it enters or leaves the attention state. */
-private const val RING_COLOR_MILLIS = 300
+/**
+ * Narrowest a card gets in the grid: phones in portrait (up to about 660 dp wide) show one column,
+ * landscape phones, foldables and tablets two or more.
+ */
+private val CARD_MIN_WIDTH = 320.dp
 
-/** "No tick seen yet" marker for the ring; a live tick is always at least 1. */
-private const val NO_SECONDS = -1
+/** Size of the round icon of the empty and no-match states. */
+private val STATE_ICON_SIZE = 72.dp
+private val STATE_ICON_PADDING = 20.dp
 
+/** Room under the last card so the add button never covers it. */
 private val FAB_CLEARANCE = 88.dp
-private val ROW_MIN_HEIGHT = 72.dp
-private val RING_SIZE = 28.dp
-private val RING_GAP = 12.dp
 
 /** Test tags for the parts of the list that tests need to reach. */
 internal object AccountListTags {
     fun row(id: String) = "account-row-$id"
+    fun menuButton(id: String) = "account-menu-button-$id"
+    fun hotpButton(id: String) = "account-hotp-button-$id"
     const val MENU_COPY = "account-menu-copy"
     const val MENU_NEXT_CODE = "account-menu-next-code"
     const val MENU_DELETE = "account-menu-delete"
     const val NEXT_CODE = "account-next-code"
     const val HOTP_ERROR = "account-hotp-error"
     const val ADD_BUTTON = "account-add-button"
+    const val AVATAR = "account-avatar"
+    const val RING = "account-ring"
+    const val GRID = "account-grid"
+    const val SEARCH_BUTTON = "account-search-button"
+    const val SEARCH_FIELD = "account-search-field"
+    const val SEARCH_CLOSE = "account-search-close"
+    const val SEARCH_CLEAR = "account-search-clear"
+    const val NO_MATCHES = "account-no-matches"
+    const val EMPTY = "account-empty"
 }
-
-/**
- * Something the user can do with an account row. Each action is offered in the long-press
- * menu and as a TalkBack custom action; to add one (edit, show QR, pin), add a value here,
- * list it in [rowActions] and handle it in [AccountListScreen].
- *
- * @property label menu item text.
- * @property labelForAccount accessibility label that names the account (one `%1$s`).
- */
-private enum class RowAction(
-    @StringRes val label: Int,
-    @StringRes val labelForAccount: Int,
-    @DrawableRes val icon: Int,
-    val tag: String,
-) {
-    COPY_CODE(
-        R.string.action_copy_code,
-        R.string.action_copy_code_for,
-        R.drawable.ic_content_copy,
-        AccountListTags.MENU_COPY,
-    ),
-    NEXT_CODE(
-        R.string.account_next_code,
-        R.string.action_next_code_for,
-        R.drawable.ic_refresh,
-        AccountListTags.MENU_NEXT_CODE,
-    ),
-    DELETE(
-        R.string.account_delete,
-        R.string.action_delete_for,
-        R.drawable.ic_delete,
-        AccountListTags.MENU_DELETE,
-    ),
-}
-
-/** The code the row can copy, or `null` if there is none (unavailable, or HOTP before the first code). */
-private fun AccountItem.copyableCode(): String? = when (this) {
-    is AccountItem.TotpItem -> code
-    is AccountItem.HotpItem -> code
-    is AccountItem.UnavailableItem -> null
-}
-
-private fun AccountItem.rowActions(): List<RowAction> = when (this) {
-    is AccountItem.TotpItem -> listOf(RowAction.COPY_CODE, RowAction.DELETE)
-    is AccountItem.HotpItem -> listOfNotNull(
-        RowAction.COPY_CODE.takeIf { code != null },
-        RowAction.NEXT_CODE,
-        RowAction.DELETE,
-    )
-    is AccountItem.UnavailableItem -> listOf(RowAction.DELETE)
-}
-
-/** "Issuer (name)", or just the name when there is no issuer. */
-private fun AccountItem.displayName(): String =
-    if (issuer.isEmpty()) accountName else "$issuer ($accountName)"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -226,6 +160,22 @@ fun AccountListScreen(
     val migrating = state.migration != null
     val access = drawerAccess(state)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val sweep = rememberSharedSweep(state.clockSecond, active = state.accounts.any { it is AccountItem.TotpItem })
+    val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
+
+    // Search: kept in memory only (`remember`, not `rememberSaveable`), never logged or stored.
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val searchable = !migrating && !state.isLoading && state.accounts.isNotEmpty()
+    fun closeSearch() {
+        searchOpen = false
+        query = ""
+    }
+    // Nothing left to search (the last account was deleted, or a migration started): close it.
+    LaunchedEffect(searchable) {
+        if (!searchable) closeSearch()
+    }
+    BackHandler(enabled = searchOpen) { closeSearch() }
 
     // The migration can start while the drawer is open (or it comes back open after process death).
     LaunchedEffect(access) {
@@ -265,17 +215,14 @@ fun AccountListScreen(
         }
     }
 
-    val performAction: (AccountItem, RowAction) -> Unit = { item, action ->
+    val performAction: (AccountItem, CardAction) -> Unit = { item, action ->
         when (action) {
-            RowAction.COPY_CODE -> item.copyableCode()?.let { code ->
+            CardAction.COPY_CODE -> item.copyableCode()?.let { code ->
                 onCopyCode(code)
-                scope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(copiedMessage)
-                }
+                showMessage(copiedMessage)
             }
-            RowAction.NEXT_CODE -> onNextHotpCode(item.id)
-            RowAction.DELETE -> pendingDeleteId = item.id
+            CardAction.NEXT_CODE -> onNextHotpCode(item.id)
+            CardAction.DELETE -> pendingDeleteId = item.id
         }
     }
 
@@ -297,11 +244,43 @@ fun AccountListScreen(
         gesturesEnabled = access != DrawerAccess.HIDDEN,
     ) {
         Scaffold(
+            modifier = Modifier.nestedScroll(topBarScroll.nestedScrollConnection),
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.accounts_title)) },
+                    title = {
+                        if (searchOpen) {
+                            SearchField(query = query, onQueryChange = { query = it })
+                        } else {
+                            Text(stringResource(R.string.accounts_title))
+                        }
+                    },
+                    scrollBehavior = topBarScroll,
+                    actions = {
+                        if (searchOpen && query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }, modifier = Modifier.testTag(AccountListTags.SEARCH_CLEAR)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.accounts_search_clear),
+                                )
+                            }
+                        } else if (!searchOpen && searchable) {
+                            IconButton(onClick = { searchOpen = true }, modifier = Modifier.testTag(AccountListTags.SEARCH_BUTTON)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search),
+                                    contentDescription = stringResource(R.string.accounts_search),
+                                )
+                            }
+                        }
+                    },
                     navigationIcon = {
-                        if (access != DrawerAccess.HIDDEN) {
+                        if (searchOpen) {
+                            IconButton(onClick = { closeSearch() }, modifier = Modifier.testTag(AccountListTags.SEARCH_CLOSE)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arrow_back),
+                                    contentDescription = stringResource(R.string.accounts_search_close),
+                                )
+                            }
+                        } else if (access != DrawerAccess.HIDDEN) {
                             IconButton(
                                 onClick = { scope.launch { drawerState.open() } },
                                 modifier = Modifier.testTag(DrawerTags.OPEN_BUTTON),
@@ -320,6 +299,10 @@ fun AccountListScreen(
                     FloatingActionButton(
                         onClick = onAddClick,
                         modifier = Modifier.testTag(AccountListTags.ADD_BUTTON),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        // Depth by color, not by a shadow.
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     ) {
                         // Icon-only button: it gets its accessible name only from the icon, so the icon
                         // carries the description (null would make TalkBack announce an unnamed button).
@@ -352,10 +335,10 @@ fun AccountListScreen(
                         onStartNewKey = { confirmNewKey = true },
                         onRetry = onRetryStorage,
                         modifier = Modifier.padding(
-                            start = scaffoldPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                            top = 8.dp,
-                            end = scaffoldPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                            bottom = 8.dp,
+                            start = scaffoldPadding.calculateStartPadding(layoutDirection) + Spacing.screen,
+                            top = Spacing.s,
+                            end = scaffoldPadding.calculateEndPadding(layoutDirection) + Spacing.screen,
+                            bottom = Spacing.s,
                         ),
                     )
                 }
@@ -366,7 +349,7 @@ fun AccountListScreen(
                     state.accounts.isEmpty() -> ContentKind.Empty
                     else -> ContentKind.List
                 }
-                // The list that fades out after the last account was deleted keeps drawing its old rows.
+                // The list that fades out after the last account was deleted keeps drawing its old cards.
                 val lastAccounts = remember { arrayOfNulls<List<AccountItem>>(1) }
                 if (state.accounts.isNotEmpty()) lastAccounts[0] = state.accounts
                 Crossfade(
@@ -394,26 +377,39 @@ fun AccountListScreen(
                                 body = stringResource(R.string.accounts_load_failed_body),
                                 modifier = frame.padding(innerPadding),
                             )
+                        // The add button is the one call to action; the text points at it.
                         ContentKind.Empty ->
                             MessageState(
                                 title = stringResource(R.string.accounts_empty_title),
                                 body = stringResource(R.string.accounts_empty_body),
-                                modifier = frame.padding(innerPadding),
+                                icon = R.drawable.ic_lock,
+                                modifier = frame.padding(innerPadding).testTag(AccountListTags.EMPTY),
                             )
                         ContentKind.List -> {
-                            val accounts = if (exiting) lastAccounts[0].orEmpty() else state.accounts
-                            LazyColumn(
-                                modifier = frame,
+                            val all = if (exiting) lastAccounts[0].orEmpty() else state.accounts
+                            val accounts = remember(all, query) { filterAccounts(all, query) }
+                            if (accounts.isEmpty()) {
+                                MessageState(
+                                    title = stringResource(R.string.accounts_no_matches_title),
+                                    body = stringResource(R.string.accounts_no_matches_body),
+                                    icon = R.drawable.ic_search,
+                                    announce = true,
+                                    modifier = frame.padding(innerPadding).testTag(AccountListTags.NO_MATCHES),
+                                )
+                            } else LazyVerticalGrid(
+                                columns = GridCells.Adaptive(CARD_MIN_WIDTH),
+                                modifier = frame.testTag(AccountListTags.GRID),
                                 contentPadding = PaddingValues(
-                                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                                    top = innerPadding.calculateTopPadding() + 8.dp,
-                                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                                    start = innerPadding.calculateStartPadding(layoutDirection) + Spacing.screen,
+                                    top = innerPadding.calculateTopPadding() + Spacing.s,
+                                    end = innerPadding.calculateEndPadding(layoutDirection) + Spacing.screen,
                                     bottom = innerPadding.calculateBottomPadding() + FAB_CLEARANCE,
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                             ) {
                                 if (state.loadFailed) {
-                                    item(key = "load-failed") {
+                                    item(key = "load-failed", span = { GridItemSpan(maxLineSpan) }) {
                                         Text(
                                             text = stringResource(R.string.accounts_load_failed_body),
                                             style = MaterialTheme.typography.bodyMedium,
@@ -427,8 +423,9 @@ fun AccountListScreen(
                                     }
                                 }
                                 items(accounts, key = { it.id }) { item ->
-                                    AccountRow(
+                                    AccountCard(
                                         item = item,
+                                        sweep = sweep,
                                         onAction = { performAction(item, it) },
                                         modifier = Modifier.animateItem(
                                             fadeInSpec = itemFadeIn(),
@@ -473,6 +470,66 @@ fun AccountListScreen(
     }
 }
 
+/**
+ * The search text field shown in the top bar while search is open. It takes the focus when it
+ * appears. A plain text field with a hint and no box: it is as tall as its line, so it fits the
+ * top bar at large font sizes. The keyboard is asked not to correct the text; the query only
+ * filters the list in memory and is never saved.
+ */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val style = MaterialTheme.typography.bodyLarge
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(AccountListTags.SEARCH_FIELD),
+        singleLine = true,
+        textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        decorationBox = { field ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.accounts_search_hint),
+                        style = style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                field()
+            }
+        },
+    )
+}
+
+/**
+ * The screen's one countdown sweep: a value that goes from 0 to 1 over each second, restarted
+ * whenever [clockSecond] (the view model's tick) changes. Every card's ring reads it while it
+ * draws, so there is no timer or animation per card, and a frame of the sweep redraws the rings
+ * without recomposing anything. With animations off in the system settings it stays at 0, so each
+ * ring shows the value of the current tick. It only runs while [active] (some card is a TOTP
+ * card), so a list without a countdown draws no frames for it.
+ */
+@Composable
+private fun rememberSharedSweep(clockSecond: Long, active: Boolean): () -> Float {
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(clockSecond, active) {
+        sweep.snapTo(0f)
+        if (active && coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+            sweep.animateTo(1f, tween(SWEEP_MILLIS, easing = LinearEasing))
+        }
+    }
+    return remember(sweep) { { sweep.value } }
+}
+
 /** Which of the mutually exclusive contents the accounts screen shows. */
 private enum class ContentKind { Migrating, Loading, Failed, Empty, List }
 
@@ -491,18 +548,41 @@ private fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MessageState(title: String, body: String, modifier: Modifier = Modifier) {
+private fun MessageState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    announce: Boolean = false,
+) {
     Column(
-        modifier = modifier.padding(32.dp),
+        modifier = modifier.padding(Spacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (icon != null) {
+            // Decorative: the title says what the state is.
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(STATE_ICON_PADDING).size(STATE_ICON_SIZE - STATE_ICON_PADDING * 2),
+                )
+            }
+            Spacer(Modifier.height(Spacing.l))
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics {
+                heading()
+                // Said once when it appears (for example while typing a search), never repeated.
+                if (announce) liveRegion = LiveRegionMode.Polite
+            },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.s))
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
@@ -512,370 +592,21 @@ private fun MessageState(title: String, body: String, modifier: Modifier = Modif
     }
 }
 
-/**
- * One compact account row. Tap copies the code (for rows without a code it opens the menu),
- * long-press opens the options menu, and the same actions are TalkBack custom actions. The
- * HOTP "next code" icon button sits beside the clickable area, not inside it, so the two
- * never merge into one accessibility node.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun AccountRow(item: AccountItem, onAction: (RowAction) -> Unit, modifier: Modifier = Modifier) {
-    val haptics = LocalHapticFeedback.current
-    var menuOpen by remember { mutableStateOf(false) }
-    val name = item.displayName()
-    val actions = item.rowActions()
-    val hasCode = item.copyableCode() != null
-    val customActions = actions.map { action ->
-        CustomAccessibilityAction(stringResource(action.labelForAccount, name)) {
-            onAction(action)
-            true
-        }
-    }
-    val showOptionsLabel = stringResource(R.string.action_show_options)
-    val tapLabel = if (hasCode) stringResource(R.string.action_copy_code) else showOptionsLabel
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(Modifier.heightIn(min = ROW_MIN_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        // The whole 72 dp row is the tap target, so its size does not depend on
-                        // whether the next code line is present.
-                        .heightIn(min = ROW_MIN_HEIGHT)
-                        .testTag(AccountListTags.row(item.id))
-                        .combinedClickable(
-                            onClickLabel = tapLabel,
-                            onClick = { if (hasCode) onAction(RowAction.COPY_CODE) else menuOpen = true },
-                            onLongClickLabel = showOptionsLabel,
-                            onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menuOpen = true
-                            },
-                        )
-                        .semantics { this.customActions = customActions }
-                        .padding(
-                            start = 16.dp,
-                            top = 12.dp,
-                            bottom = 12.dp,
-                            end = if (item is AccountItem.HotpItem) 4.dp else 16.dp,
-                        ),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    RowContent(item)
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    actions.forEach { action ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(action.label)) },
-                            leadingIcon = { Icon(painterResource(action.icon), contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                onAction(action)
-                            },
-                            modifier = Modifier.testTag(action.tag),
-                        )
-                    }
-                }
-            }
-            if (item is AccountItem.HotpItem) {
-                IconButton(onClick = { onAction(RowAction.NEXT_CODE) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_refresh),
-                        contentDescription = stringResource(R.string.action_next_code_for, name),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowContent(item: AccountItem) {
-    val stacked = LocalDensity.current.fontScale >= STACKED_FONT_SCALE
-    if (stacked) {
-        Column {
-            Names(item, Modifier.fillMaxWidth())
-            if (item !is AccountItem.UnavailableItem) {
-                Spacer(Modifier.height(4.dp))
-                CodeAndCountdown(item)
-            }
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Names(item, Modifier.weight(1f))
-            if (item !is AccountItem.UnavailableItem) {
-                Spacer(Modifier.width(12.dp))
-                CodeAndCountdown(item)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Names(item: AccountItem, modifier: Modifier = Modifier) {
-    // Long names are cut with an ellipsis so one row cannot grow much taller than the others.
-    // The Text semantics (and the dialog and custom actions) still carry the full text.
-    val nameMaxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) 2 else 1
-    Column(modifier) {
-        if (item.issuer.isNotEmpty()) {
-            Text(
-                text = item.issuer,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = nameMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = item.accountName,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = nameMaxLines,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (item is AccountItem.UnavailableItem) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(
-                    if (item.temporary) R.string.account_temporarily_unavailable_title else R.string.account_unavailable_title,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Text(
-                text = stringResource(
-                    if (item.temporary) R.string.account_temporarily_unavailable_body else R.string.account_unavailable_body,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        if (item is AccountItem.HotpItem && item.error != null) {
-            Spacer(Modifier.height(4.dp))
-            // A plain message in the neutral color: the account is fine, it just cannot make more codes.
-            Text(
-                text = stringResource(
-                    when (item.error) {
-                        HotpError.LIMIT_REACHED -> R.string.account_hotp_limit_reached
-                        HotpError.FAILED -> R.string.account_hotp_failed
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.testTag(AccountListTags.HOTP_ERROR),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CodeAndCountdown(item: AccountItem) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        when (item) {
-            is AccountItem.TotpItem -> TotpCodeBlock(item)
-            is AccountItem.HotpItem -> if (item.code != null) {
-                Code(item.code)
-            } else {
-                val description = stringResource(R.string.account_hotp_no_code_description)
-                Text(
-                    text = stringResource(R.string.account_hotp_no_code_placeholder),
-                    style = codeStyle(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.semantics { contentDescription = description },
-                )
-            }
-            is AccountItem.UnavailableItem -> Unit
-        }
-    }
-}
-
-/** Monospace so the width of the code does not jump from one code to the next. */
-@Composable
-private fun codeStyle() = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace)
-
-@Composable
-private fun Code(code: String) {
-    Text(
-        text = formatCode(code),
-        style = codeStyle(),
-        color = MaterialTheme.colorScheme.primary,
-    )
-}
-
-/**
- * Current code, the next code (see [NextCode]) and the countdown ring. The ring is always
- * centered on the current code's line, not on the whole block, and moves with it while the
- * next code animates in.
- *
- * Normal font scales: the next code line exists only while there is a next code and sits under
- * the current code, aligned to its end edge. The block is centered in the row, so the current
- * code is exactly centered when there is no next code. From [STACKED_FONT_SCALE]: both codes
- * share one line and the next code wraps below the current one only if they do not fit, so
- * nothing is clipped; the row may grow while the next code is present, animated.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TotpCodeBlock(item: AccountItem.TotpItem) {
-    val stacked = LocalDensity.current.fontScale >= STACKED_FONT_SCALE
-    if (stacked) {
-        val codeLine = codeStyle().lineHeight
-        val ringSlotHeight = with(LocalDensity.current) {
-            if (codeLine.isSp) maxOf(codeLine.toDp(), RING_SIZE) else RING_SIZE
-        }
-        Row(verticalAlignment = Alignment.Top) {
-            FlowRow(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Code(item.code)
-                NextCode(item, flow = true)
-            }
-            Spacer(Modifier.width(RING_GAP))
-            Box(Modifier.height(ringSlotHeight), contentAlignment = Alignment.Center) {
-                CountdownRing(item.secondsRemaining, item.period)
-            }
-        }
-    } else {
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Code(item.code)
-                Spacer(Modifier.width(RING_GAP))
-                CountdownRing(item.secondsRemaining, item.period)
-            }
-            // Same end edge as the current code: skip the ring and the gap.
-            NextCode(item, flow = false, modifier = Modifier.padding(end = RING_GAP + RING_SIZE))
-        }
-    }
-}
-
-private fun nextCodeEnter(flow: Boolean): EnterTransition {
-    val fade = fadeIn(tween(NEXT_CODE_MOTION_MILLIS, easing = FastOutSlowInEasing))
-    val expand = if (flow) {
-        expandIn(tween(NEXT_CODE_MOTION_MILLIS, easing = FastOutSlowInEasing), expandFrom = Alignment.TopStart)
-    } else {
-        expandVertically(tween(NEXT_CODE_MOTION_MILLIS, easing = FastOutSlowInEasing), expandFrom = Alignment.Top)
-    }
-    // The line starts half its height lower, so it slides up into place.
-    val slide = slideInVertically(tween(NEXT_CODE_MOTION_MILLIS, easing = FastOutSlowInEasing)) { it / 2 }
-    return fade + expand + slide
-}
-
-/** The next code merges into the current one: it fades, shrinks toward the top and slides up. */
-private fun nextCodeExit(flow: Boolean): ExitTransition {
-    val fade = fadeOut(tween(NEXT_CODE_EXIT_MILLIS, easing = FastOutSlowInEasing))
-    val shrink = if (flow) {
-        shrinkOut(tween(NEXT_CODE_EXIT_MILLIS, easing = FastOutSlowInEasing), shrinkTowards = Alignment.TopStart)
-    } else {
-        shrinkVertically(tween(NEXT_CODE_EXIT_MILLIS, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top)
-    }
-    val slide = slideOutVertically(tween(NEXT_CODE_EXIT_MILLIS, easing = FastOutSlowInEasing)) { -it / 2 }
-    return fade + shrink + slide
-}
-
-/**
- * The code that replaces the current one, shown in the last seconds of a step. It is
- * display-only: tapping the row copies the current code. The line exists in the composition
- * only while [AccountItem.TotpItem.nextCode] is set, so nothing is reserved outside the
- * window. Its semantics (description and test tag) are there from the first frame of the
- * entrance; the animation only affects what is drawn. On exit the line keeps drawing the last
- * code (now equal to the current code) while it merges into it, but loses its semantics at
- * once, so nothing announces a "next code" that equals the current one.
- */
-@Composable
-private fun NextCode(item: AccountItem.TotpItem, flow: Boolean, modifier: Modifier = Modifier) {
-    val nextCode = item.nextCode
-    // The content lambda can still run once when visibility turns false; it then falls back to
-    // the last code of this row instead of using `!!`. A new window always sets it first.
-    val last = remember { arrayOfNulls<String>(1) }
-    if (nextCode != null) last[0] = nextCode
-    AnimatedVisibility(
-        visible = nextCode != null,
-        modifier = modifier,
-        enter = nextCodeEnter(flow),
-        exit = nextCodeExit(flow),
-    ) {
-        val shown = nextCode ?: last[0]
-        if (shown != null) {
-            val formatted = formatCode(shown)
-            val description = stringResource(R.string.account_next_totp_code_description, formatted)
-            Text(
-                text = stringResource(R.string.account_next_totp_code, formatted),
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = if (nextCode == null) {
-                    // Exiting: drawn only, no description and no test tag.
-                    Modifier.clearAndSetSemantics { }
-                } else {
-                    Modifier
-                        .testTag(AccountListTags.NEXT_CODE)
-                        .semantics { contentDescription = description }
-                },
-            )
-        }
-    }
-}
-
-/**
- * The countdown ring. The view model ticks once per second, so the ring starts every second at
- * that tick's value and sweeps linearly to the next second's value ([ringProgressAtEnd]); it
- * snaps (never animates backwards) when the period restarts or ticks are missed, see
- * [ringShouldSnap]. The animated value is read only in the indicator's draw phase, so a frame of
- * the sweep redraws the ring and recomposes nothing. The accessibility node is the wrapper with
- * a fixed description, so the continuously changing progress is never announced.
- */
-@Composable
-private fun CountdownRing(secondsRemaining: Int, period: Int) {
-    val progress = remember { Animatable(ringProgressAtStart(secondsRemaining, period)) }
-    val lastSeconds = remember { intArrayOf(NO_SECONDS) }
-    LaunchedEffect(secondsRemaining, period) {
-        val previous = lastSeconds[0].takeIf { it != NO_SECONDS }
-        lastSeconds[0] = secondsRemaining
-        val start = ringProgressAtStart(secondsRemaining, period)
-        if (ringShouldSnap(previous, secondsRemaining)) progress.snapTo(start)
-        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
-            // Animations are off in the system settings: show this second's value, not the next.
-            progress.snapTo(start)
-        } else {
-            progress.animateTo(
-                ringProgressAtEnd(secondsRemaining, period),
-                tween(RING_SWEEP_MILLIS, easing = LinearEasing),
-            )
-        }
-    }
-    val color by animateColorAsState(
-        targetValue = if (secondsRemaining <= ATTENTION_SECONDS) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.primary
-        },
-        animationSpec = tween(RING_COLOR_MILLIS, easing = FastOutSlowInEasing),
-        label = "ring-color",
-    )
-    val description = stringResource(R.string.account_seconds_remaining, secondsRemaining)
-    Box(Modifier.size(RING_SIZE).clearAndSetSemantics { contentDescription = description }) {
-        CircularProgressIndicator(
-            progress = { progress.value },
-            modifier = Modifier.size(RING_SIZE),
-            color = color,
-            strokeWidth = 3.dp,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-        )
-    }
-}
-
 @Composable
 private fun DeleteDialog(item: AccountItem, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
         title = { Text(stringResource(R.string.delete_dialog_title)) },
         text = { Text(stringResource(R.string.delete_dialog_body, item.displayName())) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_dialog_confirm)) }
+            // A destructive action: the error color sets it apart from Cancel.
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(R.string.delete_dialog_confirm))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.add_cancel)) }

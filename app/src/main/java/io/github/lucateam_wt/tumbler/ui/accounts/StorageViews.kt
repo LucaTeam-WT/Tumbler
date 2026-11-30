@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 
 /** Test tags of the storage views. */
 internal object StorageTags {
@@ -51,7 +52,7 @@ internal object StorageTags {
 internal fun MigrationState(progress: MigrationProgress, modifier: Modifier = Modifier) {
     val description = pluralStringResource(R.plurals.storage_migrating_description, progress.total, progress.done, progress.total)
     Column(
-        modifier = modifier.padding(32.dp).testTag(StorageTags.MIGRATION),
+        modifier = modifier.padding(Spacing.xl).testTag(StorageTags.MIGRATION),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -60,14 +61,14 @@ internal fun MigrationState(progress: MigrationProgress, modifier: Modifier = Mo
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.s))
         Text(
             text = stringResource(R.string.storage_migrating_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(Spacing.l))
         val fraction = progress.done.toFloat() / progress.total
         LinearProgressIndicator(
             progress = { fraction },
@@ -81,7 +82,7 @@ internal fun MigrationState(progress: MigrationProgress, modifier: Modifier = Mo
                     liveRegion = LiveRegionMode.Polite
                 },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.s))
         Text(
             text = stringResource(R.string.storage_migrating_progress, progress.done, progress.total),
             style = MaterialTheme.typography.labelLarge,
@@ -115,14 +116,15 @@ internal fun StorageBanner(
     }
     Card(
         modifier = modifier.fillMaxWidth().testTag(StorageTags.BANNER),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
         ),
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = Spacing.m, top = Spacing.m, end = Spacing.m, bottom = Spacing.s)) {
             Text(text = title, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.xs))
             Text(text = body, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 when (notice.kind) {
@@ -134,7 +136,7 @@ internal fun StorageBanner(
                         TextButton(onClick = onRetry, modifier = Modifier.testTag(StorageTags.RETRY_BUTTON)) {
                             Text(stringResource(R.string.storage_retry_action))
                         }
-                    StorageNoticeKind.UNREADABLE -> Spacer(Modifier.height(8.dp))
+                    StorageNoticeKind.UNREADABLE -> Spacer(Modifier.height(Spacing.s))
                 }
             }
         }

@@ -211,7 +211,7 @@ signature-level one that AndroidX adds for its own receivers. `androidx.biometri
 asks for `USE_FINGERPRINT`; the app's manifest removes it (`tools:node="remove"`), because
 the lock never uses `FingerprintManager`. There is no `INTERNET` permission.
 
-**Clipboard.** Copying a code (a tap on its row, or Copy in its menu) puts it on the
+**Clipboard.** Copying a code (a tap on its card, or Copy in its menu) puts it on the
 clipboard with the label `OTP` and, on Android 13+, marks the clip as sensitive, which
 hides it in the system preview. With "Clear copied codes" on (the default),
 `CopiedCodeClearer` removes the clip 30 seconds after the copy, but only if the clipboard
@@ -222,7 +222,9 @@ while its window has focus: if the 30 seconds end while Tumbler is in the backgr
 code stays on the clipboard until Tumbler's window has focus again, and if the process ends
 first it stays there (Android 13+ clears the clipboard by itself after an hour). Until then
 any app allowed to read the clipboard (the keyboard, or an app in the foreground) can read
-the code. The code is kept in memory for the check, never stored or logged.
+the code. The code is kept in memory for the check, never stored or logged. A keyboard's
+clipboard history (for example Gboard's) may keep its own copy of a copied code, which
+Tumbler cannot clear: the 30-second clearing applies to the system clipboard only.
 
 ### App lock
 
@@ -367,8 +369,12 @@ result API hands out. No other module changed version.
   incomplete file was deleted."
 - **Clipboard clearing is best-effort.** A copied code stays on the clipboard when "Clear
   copied codes" is off, beyond 30 seconds while the app is in the background on Android 10+
-  (until its window has focus again), and for good if the process ends before that. Not
-  tried on a device yet (JVM tests only).
+  (until its window has focus again), and for good if the process ends before that. A
+  keyboard's clipboard history (for example Gboard's) may keep its own copy of a copied code,
+  which Tumbler cannot clear; the 30-second clearing applies to the system clipboard only.
+  Verified by hand on one phone (PKG110): the system clipboard was cleared after 30 s with the
+  app in front, and also after the app returned from the background; the keyboard's own
+  history was not checked and is outside the app's control.
 - **Labels are not encrypted** (see above): someone who can read the app's private
   storage can see which accounts exist.
 - **The Keystore keys need no authentication**, so they protect against other apps and

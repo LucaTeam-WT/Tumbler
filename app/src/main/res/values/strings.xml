@@ -9,6 +9,12 @@
     <string name="accounts_load_failed_title">Accounts could not be loaded</string>
     <string name="accounts_load_failed_body">The accounts could not be read from storage. Restart the app and try again.</string>
     <string name="accounts_action_failed">That did not work: storage failed. Please try again.</string>
+    <string name="accounts_search">Search accounts</string>
+    <string name="accounts_search_hint">Search by issuer or name</string>
+    <string name="accounts_search_close">Close search</string>
+    <string name="accounts_search_clear">Clear search</string>
+    <string name="accounts_no_matches_title">No matching accounts</string>
+    <string name="accounts_no_matches_body">Try another issuer or account name.</string>
     <string name="account_code_copied">Code copied</string>
     <string name="account_next_code">Next code</string>
     <string name="account_hotp_no_code_placeholder">••• •••</string>
@@ -20,13 +26,20 @@
     <string name="action_copy_code_for">Copy code for %1$s</string>
     <string name="action_next_code_for">Next code for %1$s</string>
     <string name="action_delete_for">Delete %1$s</string>
+    <string name="action_more_options_for">More options for %1$s</string>
     <string name="account_unavailable_title">Code unavailable</string>
     <string name="account_unavailable_body">This account cannot be decrypted on this device, so no code can be shown. You can delete it.</string>
     <string name="account_temporarily_unavailable_title">Code temporarily unavailable</string>
     <string name="account_temporarily_unavailable_body">The secure storage could not be used this time. Try again.</string>
-    <string name="account_seconds_remaining">%1$d seconds left</string>
-    <string name="account_next_totp_code" translatable="false">→ %1$s</string>
+    <plurals name="account_seconds_remaining">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
     <string name="account_next_totp_code_description">Next code %1$s</string>
+    <string name="account_next_label">Next</string>
+    <!-- What TalkBack reads for an account card: "Issuer, account name", then "Code 1 2 3 4 5 6". -->
+    <string name="account_card_name">%1$s, %2$s</string>
+    <string name="account_card_code">Code %1$s</string>
     <string name="account_delete">Delete</string>
 
     <string name="delete_dialog_title">Delete account?</string>
@@ -34,12 +47,13 @@
     <string name="delete_dialog_confirm">Delete</string>
 
     <string name="add_title">Add account</string>
+    <string name="add_intro">Copy the otpauth:// link from the two-step setup page of the service, then paste it here.</string>
     <string name="add_link_label">otpauth:// link</string>
-    <string name="add_link_hint">Paste the link from the setup page of the service.</string>
+    <string name="add_link_hint">It starts with otpauth://totp/ or otpauth://hotp/.</string>
     <string name="add_back">Back</string>
     <string name="add_save">Save</string>
     <string name="add_cancel">Cancel</string>
-    <string name="add_error_invalid_link">This is not a valid otpauth:// link.</string>
+    <string name="add_error_invalid_link">This link could not be read. Check that you copied the whole otpauth:// link.</string>
     <string name="add_error_storage">The account could not be saved. Please try again.</string>
     <string name="add_error_storage_key">The account could not be saved: start a new storage key first, from the message on the accounts list.</string>
     <plurals name="add_error_label_too_long">

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import io.github.lucateam_wt.tumbler.settings.LockTimeout
 import io.github.lucateam_wt.tumbler.settings.ThemeMode
 
@@ -135,7 +136,7 @@ internal fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
+                .padding(vertical = Spacing.s),
         ) {
             SettingsSection(title = stringResource(R.string.settings_theme)) {
                 RadioOptions(
@@ -147,7 +148,7 @@ internal fun SettingsScreen(
                     onSelect = onThemeModeChange,
                 )
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(Modifier.padding(vertical = Spacing.s))
             SettingsSection(title = stringResource(R.string.settings_security)) {
                 SecurityOptions(security, securityActions)
             }
@@ -179,7 +180,7 @@ private fun SecurityOptions(security: SecuritySettings, actions: SecuritySetting
         text = stringResource(R.string.settings_lock_after),
         style = MaterialTheme.typography.bodyLarge,
         color = if (lockOn) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = Spacing.m, end = Spacing.m, top = 12.dp, bottom = Spacing.xs),
     )
     RadioOptions(
         options = LockTimeout.entries,
@@ -217,7 +218,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = Spacing.m, vertical = 12.dp)
             .semantics { heading() },
     )
     content()
@@ -244,7 +245,7 @@ private fun SwitchRow(
             .heightIn(min = ROW_MIN_HEIGHT)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .testTag(tag)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing.m, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -261,7 +262,7 @@ private fun SwitchRow(
                 modifier = if (summaryTag != null) Modifier.testTag(summaryTag) else Modifier,
             )
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Spacing.m))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
@@ -295,13 +296,13 @@ private fun <T> RadioOptions(
                         role = Role.RadioButton,
                     )
                     .testTag(optionTag(option))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = Spacing.m, vertical = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The row handles the click and carries the selected state, so the button has no
                 // click of its own and TalkBack reads one "radio button" per option.
                 RadioButton(selected = option == selected, onClick = null, enabled = enabled)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.m))
                 Text(
                     text = stringResource(label(option)),
                     style = MaterialTheme.typography.bodyLarge,

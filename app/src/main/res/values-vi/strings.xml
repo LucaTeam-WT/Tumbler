@@ -9,6 +9,12 @@
     <string name="accounts_load_failed_title">Không thể tải tài khoản</string>
     <string name="accounts_load_failed_body">Không thể đọc tài khoản từ bộ nhớ. Hãy khởi động lại ứng dụng và thử lại.</string>
     <string name="accounts_action_failed">Thao tác không thành công do lỗi lưu trữ. Vui lòng thử lại.</string>
+    <string name="accounts_search">Tìm tài khoản</string>
+    <string name="accounts_search_hint">Tìm nhà cung cấp hoặc tên</string>
+    <string name="accounts_search_close">Đóng tìm kiếm</string>
+    <string name="accounts_search_clear">Xóa nội dung tìm kiếm</string>
+    <string name="accounts_no_matches_title">Không có tài khoản phù hợp</string>
+    <string name="accounts_no_matches_body">Hãy thử tên nhà cung cấp hoặc tên tài khoản khác.</string>
     <string name="account_code_copied">Đã sao chép mã</string>
     <string name="account_next_code">Mã tiếp theo</string>
     <string name="account_hotp_no_code_placeholder">••• •••</string>
@@ -20,12 +26,18 @@
     <string name="action_copy_code_for">Sao chép mã của %1$s</string>
     <string name="action_next_code_for">Mã tiếp theo của %1$s</string>
     <string name="action_delete_for">Xóa %1$s</string>
+    <string name="action_more_options_for">Tùy chọn khác cho %1$s</string>
     <string name="account_unavailable_title">Không có mã</string>
     <string name="account_unavailable_body">Không thể giải mã tài khoản này trên thiết bị này nên không thể hiển thị mã. Bạn có thể xóa tài khoản.</string>
     <string name="account_temporarily_unavailable_title">Mã tạm thời không có</string>
     <string name="account_temporarily_unavailable_body">Lúc này chưa dùng được bộ nhớ an toàn. Hãy thử lại.</string>
-    <string name="account_seconds_remaining">Còn %1$d giây</string>
+    <plurals name="account_seconds_remaining">
+        <item quantity="other">Còn %1$d giây</item>
+    </plurals>
     <string name="account_next_totp_code_description">Mã tiếp theo %1$s</string>
+    <string name="account_next_label">Tiếp theo</string>
+    <string name="account_card_name">%1$s, %2$s</string>
+    <string name="account_card_code">Mã %1$s</string>
     <string name="account_delete">Xóa</string>
 
     <string name="delete_dialog_title">Xóa tài khoản?</string>
@@ -33,12 +45,13 @@
     <string name="delete_dialog_confirm">Xóa</string>
 
     <string name="add_title">Thêm tài khoản</string>
+    <string name="add_intro">Sao chép liên kết otpauth:// từ trang thiết lập xác minh hai bước của dịch vụ, rồi dán vào đây.</string>
     <string name="add_link_label">Liên kết otpauth://</string>
-    <string name="add_link_hint">Dán liên kết từ trang thiết lập của dịch vụ.</string>
+    <string name="add_link_hint">Liên kết bắt đầu bằng otpauth://totp/ hoặc otpauth://hotp/.</string>
     <string name="add_back">Quay lại</string>
     <string name="add_save">Lưu</string>
     <string name="add_cancel">Hủy</string>
-    <string name="add_error_invalid_link">Đây không phải là liên kết otpauth:// hợp lệ.</string>
+    <string name="add_error_invalid_link">Không đọc được liên kết này. Hãy kiểm tra bạn đã sao chép toàn bộ liên kết otpauth://.</string>
     <string name="add_error_storage">Không thể lưu tài khoản. Vui lòng thử lại.</string>
     <string name="add_error_storage_key">Không thể lưu tài khoản: hãy tạo khóa lưu trữ mới trước, từ thông báo trên danh sách tài khoản.</string>
     <plurals name="add_error_label_too_long">

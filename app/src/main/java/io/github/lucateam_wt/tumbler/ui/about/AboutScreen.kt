@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 /** Test tags of the About screen. */
@@ -80,13 +81,13 @@ internal fun AboutScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+            Column(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.m)) {
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Spacing.xs))
                 Text(
                     text = stringResource(R.string.about_version, version.name, version.code),
                     style = MaterialTheme.typography.bodyMedium,

@@ -23,8 +23,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import io.github.lucateam_wt.tumbler.R
 import io.github.lucateam_wt.tumbler.ui.theme.TumblerTheme
@@ -38,6 +38,10 @@ class AccountListScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
+
+    /** What the card description says about [seconds] seconds left (a plural). */
+    private fun secondsLeft(seconds: Int) =
+        composeRule.activity.resources.getQuantityString(R.plurals.account_seconds_remaining, seconds, seconds)
 
     private val totp = AccountItem.TotpItem(
         id = "t1",
@@ -96,7 +100,8 @@ class AccountListScreenTest {
 
     private fun row(item: AccountItem) = composeRule.onNodeWithTag(AccountListTags.row(item.id))
 
-    private fun longPress(item: AccountItem) = row(item).performTouchInput { longClick() }
+    /** Opens the card's options menu with its menu button (long press is reserved for a later multi-select). */
+    private fun openMenu(item: AccountItem) = composeRule.onNodeWithTag(AccountListTags.menuButton(item.id)).performClick()
 
     private fun menuItem(tag: String) = composeRule.onNodeWithTag(tag)
 
@@ -178,7 +183,7 @@ class AccountListScreenTest {
         composeRule.onNodeWithText("123 456").assertIsDisplayed()
         composeRule.onNodeWithText("Example").assertIsDisplayed()
         composeRule.onNodeWithText("alice").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -216,7 +221,7 @@ class AccountListScreenTest {
     fun hotpRowWithoutACodeShowsAPlaceholder() {
         show(stateOf(hotp.copy(code = null)))
 
-        composeRule.onNodeWithContentDescription(string(R.string.account_hotp_no_code_description))
+        composeRule.onNodeWithContentDescription(string(R.string.account_hotp_no_code_description), substring = true)
             .assertIsDisplayed()
     }
 
@@ -225,7 +230,7 @@ class AccountListScreenTest {
         show(stateOf(hotp.copy(code = null, error = HotpError.LIMIT_REACHED)))
 
         composeRule.onNodeWithText(string(R.string.account_hotp_limit_reached)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_hotp_no_code_description))
+        composeRule.onNodeWithContentDescription(string(R.string.account_hotp_no_code_description), substring = true)
             .assertIsDisplayed()
     }
 
@@ -238,10 +243,10 @@ class AccountListScreenTest {
     }
 
     @Test
-    fun longPressOnATotpRowOffersCopyAndDelete() {
+    fun menuOnATotpCardOffersCopyAndDelete() {
         show(stateOf(totp))
 
-        longPress(totp)
+        openMenu(totp)
 
         menuItem(AccountListTags.MENU_COPY).assertIsDisplayed()
         menuItem(AccountListTags.MENU_DELETE).assertIsDisplayed()
@@ -249,10 +254,10 @@ class AccountListScreenTest {
     }
 
     @Test
-    fun longPressOnAHotpRowOffersCopyNextCodeAndDelete() {
+    fun menuOnAHotpCardOffersCopyNextCodeAndDelete() {
         show(stateOf(hotp))
 
-        longPress(hotp)
+        openMenu(hotp)
 
         menuItem(AccountListTags.MENU_COPY).assertIsDisplayed()
         menuItem(AccountListTags.MENU_NEXT_CODE).assertIsDisplayed()
@@ -260,10 +265,10 @@ class AccountListScreenTest {
     }
 
     @Test
-    fun longPressOnAnUnavailableRowOffersOnlyDelete() {
+    fun menuOnAnUnavailableCardOffersOnlyDelete() {
         show(stateOf(unavailable))
 
-        longPress(unavailable)
+        openMenu(unavailable)
 
         menuItem(AccountListTags.MENU_DELETE).assertIsDisplayed()
         menuItem(AccountListTags.MENU_COPY).assertDoesNotExist()
@@ -275,7 +280,7 @@ class AccountListScreenTest {
         var copied: String? = null
         show(stateOf(totp), onCopyCode = { copied = it })
 
-        longPress(totp)
+        openMenu(totp)
         menuItem(AccountListTags.MENU_COPY).performClick()
 
         assertEquals("123456", copied)
@@ -286,7 +291,7 @@ class AccountListScreenTest {
         var requested: String? = null
         show(stateOf(hotp), onNextHotpCode = { requested = it })
 
-        longPress(hotp)
+        openMenu(hotp)
         menuItem(AccountListTags.MENU_NEXT_CODE).performClick()
 
         assertEquals("h1", requested)
@@ -297,7 +302,7 @@ class AccountListScreenTest {
         var deleted: String? = null
         show(stateOf(unavailable), onDelete = { deleted = it })
 
-        longPress(unavailable)
+        openMenu(unavailable)
         menuItem(AccountListTags.MENU_DELETE).performClick()
         assertEquals(null, deleted)
         composeRule.onNodeWithText(string(R.string.delete_dialog_title)).assertIsDisplayed()
@@ -312,7 +317,7 @@ class AccountListScreenTest {
         var deleted: String? = null
         show(stateOf(unavailable), onDelete = { deleted = it })
 
-        longPress(unavailable)
+        openMenu(unavailable)
         menuItem(AccountListTags.MENU_DELETE).performClick()
         composeRule.onNodeWithText(string(R.string.delete_dialog_title)).assertIsDisplayed()
         dialogButton(R.string.add_cancel).performClick()
@@ -326,7 +331,7 @@ class AccountListScreenTest {
     fun deleteConfirmationNamesTheAccount() {
         show(stateOf(totp))
 
-        longPress(totp)
+        openMenu(totp)
         menuItem(AccountListTags.MENU_DELETE).performClick()
 
         composeRule.onNode(hasText("Example (alice)", substring = true) and hasAnyAncestor(isDialog()))
@@ -375,29 +380,28 @@ class AccountListScreenTest {
     fun allRowTypesStayReadableAtTwoHundredPercentFontScale() {
         show(stateOf(totp, hotp, unavailable), fontScale = 2f)
 
-        composeRule.onNodeWithText("123 456").assertIsDisplayed()
-        composeRule.onNodeWithText("alice").assertIsDisplayed()
-        composeRule.onNodeWithText("755 224").assertIsDisplayed()
-        composeRule.onNodeWithText("bob").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.account_unavailable_body)).assertIsDisplayed()
+        // The cards are taller at 200 %: scroll each into view before checking it.
+        for (text in listOf("123 456", "alice", "755 224", "bob", string(R.string.account_unavailable_body))) {
+            composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+            composeRule.onNodeWithText(text).assertIsDisplayed()
+        }
     }
 
     private val totpWithNext = totp.copy(secondsRemaining = 4, nextCode = "654321")
 
     private fun nextCodeNode() = composeRule.onNodeWithTag(AccountListTags.NEXT_CODE, useUnmergedTree = true)
 
+    /** What the card description says about the next code 654321 (read digit by digit). */
+    private fun nextCodeDescription() = string(R.string.account_next_totp_code_description, "6 5 4 3 2 1")
+
     @Test
-    fun nextCodeIsShownWithTextAndItsOwnDescription() {
+    fun nextCodeIsShownWithTextAndInTheCardDescription() {
         show(stateOf(totpWithNext))
 
         nextCodeNode().assertIsDisplayed()
-        nextCodeNode().assertTextEquals(string(R.string.account_next_totp_code, "654 321"))
-        nextCodeNode().assert(
-            SemanticsMatcher.expectValue(
-                SemanticsProperties.ContentDescription,
-                listOf(string(R.string.account_next_totp_code_description, "654 321")),
-            ),
-        )
+        nextCodeNode().assertTextEquals("654 321")
+        // The card's one description names the next code; the text itself is not announced on its own.
+        composeRule.onNodeWithContentDescription(nextCodeDescription(), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("123 456").assertIsDisplayed()
     }
 
@@ -406,7 +410,8 @@ class AccountListScreenTest {
         show(stateOf(totp))
 
         nextCodeNode().assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.account_next_totp_code, "123 456"), substring = true)
+        composeRule.onNodeWithText(string(R.string.account_next_label)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(string(R.string.account_next_totp_code_description, ""), substring = true)
             .assertDoesNotExist()
     }
 
@@ -428,7 +433,7 @@ class AccountListScreenTest {
             row(totp).customActionLabels().size,
             row(totpWithNext).customActionLabels().size,
         )
-        longPress(totpWithNext)
+        openMenu(totpWithNext)
         menuItem(AccountListTags.MENU_COPY).assertIsDisplayed()
         menuItem(AccountListTags.MENU_DELETE).assertIsDisplayed()
         menuItem(AccountListTags.MENU_NEXT_CODE).assertDoesNotExist()
@@ -436,14 +441,18 @@ class AccountListScreenTest {
 
     private fun rowHeight(id: String) = composeRule.onNodeWithTag(AccountListTags.row(id)).fetchSemanticsNode().size.height
 
+    private fun codeBounds(text: String = "123 456") =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
     @Test
-    fun currentCodeIsVerticallyCenteredInTheRowWithoutANextCode() {
+    fun currentCodeSitsUnderTheNamesInsideTheCard() {
         show(stateOf(totp))
 
         val rowBounds = row(totp).fetchSemanticsNode().boundsInRoot
-        val code = composeRule.onNodeWithText("123 456", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val tolerancePx = 2 * composeRule.density.density
-        assertEquals(rowBounds.center.y, code.center.y, tolerancePx)
+        val names = composeRule.onNodeWithText("alice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val code = codeBounds()
+        assertEquals(true, code.top >= names.bottom - 1f)
+        assertEquals(true, rowBounds.contains(code.topLeft) && code.bottom <= rowBounds.bottom + 1f)
     }
 
     @Test
@@ -469,9 +478,9 @@ class AccountListScreenTest {
 
         composeRule.onNodeWithText("123 456", useUnmergedTree = true).assertIsDisplayed()
         nextCodeNode().assertIsDisplayed()
-        // Both codes stay inside the row, whether they share a line or the next code wraps below.
+        // Both codes stay inside the card, whether they share a line or the next code wraps below.
         val rowBounds = row(totp).fetchSemanticsNode().boundsInRoot
-        val code = composeRule.onNodeWithText("123 456", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val code = codeBounds()
         val next = nextCodeNode().fetchSemanticsNode().boundsInRoot
         for (bounds in listOf(code, next)) {
             assertEquals("fontScale=$fontScale", true, bounds.left >= rowBounds.left)
@@ -508,12 +517,7 @@ class AccountListScreenTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         nextCodeNode().assertExists()
-        nextCodeNode().assert(
-            SemanticsMatcher.expectValue(
-                SemanticsProperties.ContentDescription,
-                listOf(string(R.string.account_next_totp_code_description, "654 321")),
-            ),
-        )
+        composeRule.onNodeWithContentDescription(nextCodeDescription(), substring = true).assertExists()
     }
 
     @Test
@@ -527,19 +531,17 @@ class AccountListScreenTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         nextCodeNode().assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(
-            string(R.string.account_next_totp_code_description, "654 321"),
-            useUnmergedTree = true,
-        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(nextCodeDescription(), substring = true).assertDoesNotExist()
 
         composeRule.mainClock.advanceTimeBy(NEXT_CODE_EXIT_MILLIS + 100L)
         nextCodeNode().assertDoesNotExist()
     }
 
     @Test
-    fun currentCodeIsCenteredAgainAndRowHeightUnchangedAfterTheExit() {
+    fun codeStaysInPlaceAndRowHeightUnchangedAfterTheExit() {
         val item = showChanging(totp)
         val original = rowHeight("t1")
+        val originalCode = codeBounds()
         item.value = totpWithNext
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
@@ -548,21 +550,20 @@ class AccountListScreenTest {
         composeRule.mainClock.advanceTimeBy(NEXT_CODE_EXIT_MILLIS + 100L)
         composeRule.waitForIdle()
 
-        val rowBounds = row(totp).fetchSemanticsNode().boundsInRoot
-        val code = composeRule.onNodeWithText("123 456", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(rowBounds.center.y, code.center.y, 2 * composeRule.density.density)
+        assertEquals(originalCode.top, codeBounds().top, 1f)
+        assertEquals(originalCode.left, codeBounds().left, 1f)
         assertEquals(original, rowHeight("t1"))
     }
 
     @Test
-    fun nextCodeIsEndAlignedUnderTheCurrentCodeAtNormalFontScale() {
+    fun nextCodeIsBesideTheCurrentCodeAtNormalFontScale() {
         show(stateOf(totpWithNext))
 
-        val code = composeRule.onNodeWithText("123 456", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
+        val code = codeBounds()
         val next = nextCodeNode().fetchSemanticsNode().boundsInRoot
-        assertEquals(code.right, next.right, 1f)
-        assertEquals(true, next.top >= code.bottom - 1f)
+        // Same line, after the current code.
+        assertEquals(true, next.left >= code.right - 1f)
+        assertEquals(true, next.top < code.bottom && next.bottom > code.top)
     }
 
     /** Shows a list whose accounts the test can change afterwards; time only moves when the test says so. */
@@ -638,19 +639,19 @@ class AccountListScreenTest {
     fun ringDescriptionIsOneNodeThatFollowsTheSecondsWhileTheRingSweeps() {
         composeRule.mainClock.autoAdvance = false
         val item = showChanging(totp)
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12)).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertExists()
 
         item.value = totp.copy(secondsRemaining = 11)
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeBy(500)
 
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 11)).assertExists()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 12)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(secondsLeft(11), substring = true).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(12), substring = true).assertDoesNotExist()
 
         // The period restarts: the description follows, still a single node.
         item.value = totp.copy(secondsRemaining = 30)
         composeRule.mainClock.advanceTimeBy(1_500)
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 30)).assertExists()
+        composeRule.onNodeWithContentDescription(secondsLeft(30), substring = true).assertExists()
     }
 
     private val longIssuer ="An extremely long issuer name that keeps going ".repeat(6).trim()
@@ -691,7 +692,7 @@ class AccountListScreenTest {
         )
         // The code and the countdown are still shown.
         composeRule.onNodeWithText("654 321").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 7)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(7), substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -701,14 +702,14 @@ class AccountListScreenTest {
         assertEquals(true, longIssuer in row(longTotp).mergedTexts())
         assertEquals(true, longAccountName in row(longTotp).mergedTexts())
         composeRule.onNodeWithText("654 321").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(string(R.string.account_seconds_remaining, 7)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(secondsLeft(7), substring = true).assertIsDisplayed()
     }
 
     @Test
     fun deleteConfirmationShowsTheFullLongName() {
         show(stateOf(longTotp))
 
-        longPress(longTotp)
+        openMenu(longTotp)
         menuItem(AccountListTags.MENU_DELETE).performClick()
 
         composeRule.onNode(hasText(longDisplayName, substring = true) and hasAnyAncestor(isDialog()))

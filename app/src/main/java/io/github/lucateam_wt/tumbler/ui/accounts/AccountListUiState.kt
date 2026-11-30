@@ -18,6 +18,11 @@ data class AccountListUiState(
     val migration: MigrationProgress? = null,
     /** A message about the storage key above the list, or `null`. */
     val storageNotice: StorageNotice? = null,
+    /**
+     * The Unix second every code in [accounts] was made for (one clock reading per tick). The
+     * screen restarts its one shared countdown sweep when it changes; it is not sensitive.
+     */
+    val clockSecond: Long = 0L,
 )
 
 /** [done] of [total] accounts handled by the storage migration; [total] is at least 1. */
