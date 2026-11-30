@@ -160,7 +160,7 @@ fun AccountListScreen(
     val migrating = state.migration != null
     val access = drawerAccess(state)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val sweep = rememberSharedSweep(state.clockSecond)
+    val sweep = rememberSharedSweep(state.clockSecond, active = state.accounts.any { it is AccountItem.TotpItem })
     val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     // Search: kept in memory only (`remember`, not `rememberSaveable`), never logged or stored.
@@ -515,14 +515,15 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
  * whenever [clockSecond] (the view model's tick) changes. Every card's ring reads it while it
  * draws, so there is no timer or animation per card, and a frame of the sweep redraws the rings
  * without recomposing anything. With animations off in the system settings it stays at 0, so each
- * ring shows the value of the current tick.
+ * ring shows the value of the current tick. It only runs while [active] (some card is a TOTP
+ * card), so a list without a countdown draws no frames for it.
  */
 @Composable
-private fun rememberSharedSweep(clockSecond: Long): () -> Float {
+private fun rememberSharedSweep(clockSecond: Long, active: Boolean): () -> Float {
     val sweep = remember { Animatable(0f) }
-    LaunchedEffect(clockSecond) {
+    LaunchedEffect(clockSecond, active) {
         sweep.snapTo(0f)
-        if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+        if (active && coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
             sweep.animateTo(1f, tween(SWEEP_MILLIS, easing = LinearEasing))
         }
     }
