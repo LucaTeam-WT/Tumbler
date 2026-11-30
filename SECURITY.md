@@ -254,7 +254,15 @@ Settings → Security → App lock (off by default) puts a lock screen in front 
   runs backwards locks). Back on the lock screen moves the app to the background without
   showing it.
 - **Turning it on** needs one successful authentication first, so nobody locks themselves
-  out by accident. Turning it off needs none: Settings is reachable only while unlocked.
+  out by accident. **Turning it off** needs one successful authentication too, so someone
+  who finds the app unlocked cannot quietly remove the lock for later; a cancelled or failed
+  prompt leaves the lock on and the switch on. Exception: while authentication is
+  unavailable (the device has no screen lock or biometric the prompt could use, so the lock
+  is paused, below), it turns off at once without a prompt, so the owner can never be stuck
+  with a lock they cannot turn off. Availability is checked again at each tap. The other
+  Security settings ("Lock after", "Block screenshots and hide in recent apps", "Clear
+  copied codes") change without a prompt, so whoever holds the unlocked app can lengthen
+  "Lock after" or turn the other two off.
 - **Paused, never a lockout (deliberate trade-off).** Without a secure screen lock there is
   nothing to authenticate with. If the owner removes the device's screen lock while the app
   lock is on, the lock is paused: the lock screen says so and opens the app with one tap,
