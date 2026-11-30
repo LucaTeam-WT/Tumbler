@@ -67,6 +67,9 @@ dependencies {
     // Only for scrypt (org.bouncycastle.crypto.generators.SCrypt) in the backup format; the
     // Bouncy Castle JCA provider is never registered. R8 strips everything else.
     implementation(libs.bouncycastle.bcprov)
+    // App lock (BiometricPrompt, BiometricManager). The single dependency added for the lock; it
+    // also brings USE_BIOMETRIC (and USE_FINGERPRINT, removed in AndroidManifest.xml).
+    implementation(libs.androidx.biometric)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -79,6 +82,10 @@ dependencies {
     // androidTest classpath to the debug app's versions, so raise it for the debug variant
     // only; the release classpath is untouched. Remove once the AndroidX libraries resolve 1.8.x.
     constraints {
+        // biometric 1.1.0 asks for fragment 1.2.5, whose FragmentActivity rejects the request codes that
+        // activity 1.2+ hands out for registerForActivityResult ("Can only use lower 16 bits"). This
+        // raises the version of that transitive module only; it adds no module.
+        implementation(libs.androidx.fragment) { because("fragment >= 1.3 is required with activity 1.2+") }
         debugImplementation(libs.kotlinx.serialization.bom) { version { strictly(libs.versions.kotlinxSerialization.get()) } }
         debugImplementation(libs.kotlinx.serialization.core) { version { strictly(libs.versions.kotlinxSerialization.get()) } }
         debugImplementation(libs.kotlinx.serialization.core.jvm) { version { strictly(libs.versions.kotlinxSerialization.get()) } }

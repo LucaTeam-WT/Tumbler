@@ -7,19 +7,46 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 
-private const val CLIP_LABEL = "OTP"
-
 /**
- * Copies [code] to the clipboard. On Android 13+ the clip is marked sensitive so the
- * system hides it in the clipboard preview. The clipboard is not cleared automatically
- * yet; that comes in a later change.
+ * [CodeClipboard] over the system [ClipboardManager]. A copied code's clip is labelled
+ * [CODE_CLIP_LABEL] and, on Android 13+, marked sensitive, so the system hides it in the
+ * clipboard preview. A read the system refuses counts as "cannot read now".
  */
-fun copyCodeToClipboard(context: Context, code: String) {
-    val clip = ClipData.newPlainText(CLIP_LABEL, code)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+internal class SystemCodeClipboard(context: Context) : CodeClipboard {
+
+    private val manager: ClipboardManager = context.getSystemService(ClipboardManager::class.java)
+
+    override val readableWithoutFocus: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+
+    override fun put(code: String): ClipInfo? {
+        val clip = ClipData.newPlainText(CODE_CLIP_LABEL, code)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        manager.setPrimaryClip(clip)
+        // The app has focus right after the user's tap, so the stored clip's timestamp is readable.
+        return currentInfo()
+    }
+
+    override fun currentInfo(): ClipInfo? = try {
+        manager.primaryClipDescription?.let { ClipInfo(it.label?.toString(), it.timestamp) }
+    } catch (_: SecurityException) {
+        null
+    }
+
+    override fun currentText(): String? = try {
+        manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+    } catch (_: SecurityException) {
+        null
+    }
+
+    override fun clear() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            manager.clearPrimaryClip()
+        } else {
+            manager.setPrimaryClip(ClipData.newPlainText("", ""))
         }
     }
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }

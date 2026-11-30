@@ -206,4 +206,31 @@
     <string name="about_source_title">Source code</string>
     <string name="about_source_open">Open in browser</string>
     <string name="about_link_unavailable">No app on this device can open the link.</string>
+    <!-- App lock: the system prompt -->
+    <string name="lock_prompt_title_unlock">Unlock Tumbler</string>
+    <string name="lock_prompt_title_turn_on">Turn on app lock</string>
+    <string name="lock_prompt_title_turn_off">Turn off app lock</string>
+    <string name="lock_prompt_credential_description">Use your screen lock to continue.</string>
+    <!-- App lock: the lock screen -->
+    <string name="lock_title">Tumbler is locked</string>
+    <string name="lock_message">Unlock to see your codes.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_failed">Could not confirm it is you. Try again.</string>
+    <string name="lock_paused_message">App lock is paused because this device has no screen lock. Set a PIN, pattern or password in the device settings to use it again.</string>
+    <string name="lock_open_paused">Open Tumbler</string>
+    <!-- Settings: Security -->
+    <string name="settings_security">Security</string>
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_summary">Ask for your screen lock or biometrics to open Tumbler.</string>
+    <string name="settings_app_lock_unavailable">Set a screen lock (PIN, pattern or password) on this device to use the app lock.</string>
+    <string name="settings_app_lock_paused">Paused: this device has no screen lock, so Tumbler cannot ask for it. Set one in the device settings to use the app lock again.</string>
+    <string name="settings_lock_after">Lock after leaving the app</string>
+    <string name="settings_lock_after_immediately">Immediately</string>
+    <string name="settings_lock_after_30s">30 seconds</string>
+    <string name="settings_lock_after_1m">1 minute</string>
+    <string name="settings_lock_after_5m">5 minutes</string>
+    <string name="settings_block_screenshots">Block screenshots and hide in recent apps</string>
+    <string name="settings_block_screenshots_summary">Screenshots and screen recordings of Tumbler stay blank, and recent apps shows no preview of it.</string>
+    <string name="settings_clear_copied_codes">Clear copied codes</string>
+    <string name="settings_clear_copied_codes_summary">Remove a copied code from the clipboard after 30 seconds, if nothing else was copied since.</string>
 </resources>
