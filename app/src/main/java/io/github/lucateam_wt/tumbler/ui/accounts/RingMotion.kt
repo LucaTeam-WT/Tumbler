@@ -35,13 +35,3 @@ internal fun ringProgress(secondsRemaining: Int, period: Int, fraction: Float): 
     val end = ringProgressAtEnd(secondsRemaining, period)
     return start + (end - start) * fraction.coerceIn(0f, 1f)
 }
-
-/**
- * Whether the ring must jump (snap) to the start value of the new second instead of animating
- * there from where it is. Only a normal tick, exactly one second after the previous one, keeps
- * the sweep going. The first tick, a period restart (the remaining seconds jump back up, so the
- * ring would otherwise sweep backwards) and a gap of several seconds (for example after the app
- * was paused) all snap.
- */
-internal fun ringShouldSnap(previousSeconds: Int?, currentSeconds: Int): Boolean =
-    previousSeconds == null || currentSeconds != previousSeconds - 1

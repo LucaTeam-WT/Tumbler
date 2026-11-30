@@ -111,6 +111,7 @@ class AccountListViewModel(
             AccountListUiState(
                 isLoading = loaded == null && !loadError,
                 accounts = loaded.orEmpty().map { it.toItem(results, now) },
+                clockSecond = now,
                 loadFailed = loadError,
                 actionFailed = actionError,
             )

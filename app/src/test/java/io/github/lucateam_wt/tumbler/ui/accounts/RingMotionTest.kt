@@ -1,8 +1,6 @@
 package io.github.lucateam_wt.tumbler.ui.accounts
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RingMotionTest {
@@ -62,32 +60,5 @@ class RingMotionTest {
         assertEquals(CountdownPhase.ENDING, countdownPhase(ENDING_SECONDS))
         assertEquals(CountdownPhase.ENDING, countdownPhase(3))
         assertEquals(CountdownPhase.ENDING, countdownPhase(1))
-    }
-
-    @Test
-    fun `the first tick snaps`() {
-        assertTrue(ringShouldSnap(null, 12))
-    }
-
-    @Test
-    fun `a normal one second tick keeps animating`() {
-        assertFalse(ringShouldSnap(12, 11))
-        assertFalse(ringShouldSnap(2, 1))
-    }
-
-    @Test
-    fun `a period restart snaps instead of sweeping backwards`() {
-        assertTrue(ringShouldSnap(1, 30))
-        assertTrue(ringShouldSnap(1, 15))
-    }
-
-    @Test
-    fun `a gap of several seconds snaps`() {
-        assertTrue(ringShouldSnap(20, 15))
-    }
-
-    @Test
-    fun `an unchanged value snaps`() {
-        assertTrue(ringShouldSnap(12, 12))
     }
 }
