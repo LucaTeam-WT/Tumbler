@@ -322,13 +322,14 @@ result API hands out. No other module changed version.
   unlock the app too, and with the lock off anyone holding the unlocked phone can open the
   app and see codes. It is paused (opens without a prompt) on a device without a screen lock.
   Its logic is tested on the JVM (`LockPolicy`, `AppLock`, the settings, the clipboard
-  clearing). Of the Compose tests, `SecuritySettingsTest` (with a fake prompt) passed on one
-  Android 17 phone as a single class; `LockScreenTest` and `SecureWindowTest` compile but
-  have not run on a device, and the real `BiometricPrompt`
+  clearing). The Compose `LockScreenTest`, `SecuritySettingsTest` (both with a fake prompt)
+  and `SecureWindowTest` passed on one Android 17 phone (PKG110) in a run of the whole
+  instrumented suite: 189 tests, no failures, none skipped. The real `BiometricPrompt`
   and confirm-credential screens, the API 26–29 path, rotation during the prompt and the
   timeouts have not been tried on a device.
-- **`FLAG_SECURE` has not been checked on a device** (screenshot blocked, recent-apps
-  thumbnail hidden); the instrumented `SecureWindowTest` compiles but has not run.
+- **`FLAG_SECURE` has not been checked by hand on a device** (screenshot blocked,
+  recent-apps thumbnail hidden); the instrumented `SecureWindowTest`, which checks the flag
+  on the activity window and a dialog window, passed in that 189-test run.
 - **Backup wiping is best-effort.** Some copies cannot be wiped: the key copies that the
   HOTP generator, `SecretKeySpec` and `Cipher` make; Bouncy Castle's PBKDF2/HMAC state;
   the `String`s that Compose's text fields and NFC normalization create from a password;
