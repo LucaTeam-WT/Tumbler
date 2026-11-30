@@ -352,20 +352,16 @@ class AccountListViewModel(
             is Entry.TemporarilyUnavailable -> AccountItem.UnavailableItem(id, summary.issuer, summary.accountName, temporary = true)
             is Entry.HotpReady -> AccountItem.HotpItem(id, summary.issuer, summary.accountName, results[id]?.code, results[id]?.error)
             is Entry.TotpReady -> {
-                val secondsRemaining = totp.secondsRemaining(now)
+                // Code, seconds left and next code all come from the same `now`; none is stored.
+                val snapshot = totpSnapshot(totp, now)
                 AccountItem.TotpItem(
                     id = id,
                     issuer = summary.issuer,
                     accountName = summary.accountName,
-                    code = totp.generate(now),
-                    secondsRemaining = secondsRemaining,
+                    code = snapshot.code,
+                    secondsRemaining = snapshot.secondsRemaining,
                     period = totp.period,
-                    // Derived from the same `now` as the current code and never stored.
-                    nextCode = if (secondsRemaining <= nextCodeWindowSeconds(totp.period)) {
-                        totp.generate(now + totp.period)
-                    } else {
-                        null
-                    },
+                    nextCode = snapshot.nextCode,
                 )
             }
         }
