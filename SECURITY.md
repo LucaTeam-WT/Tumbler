@@ -321,9 +321,10 @@ result API hands out. No other module changed version.
 - **The app lock is a UI gate, off by default.** Anyone who can unlock the phone can
   unlock the app too, and with the lock off anyone holding the unlocked phone can open the
   app and see codes. It is paused (opens without a prompt) on a device without a screen lock.
-  Its tests ran on the JVM only so far (`LockPolicy`, `AppLock`, the settings, the
-  clipboard clearing); the Compose tests (`LockScreenTest`, `SecuritySettingsTest`,
-  `SecureWindowTest`) compile but have not run on a device, and the real `BiometricPrompt`
+  Its logic is tested on the JVM (`LockPolicy`, `AppLock`, the settings, the clipboard
+  clearing). Of the Compose tests, `SecuritySettingsTest` (with a fake prompt) passed on one
+  Android 17 phone as a single class; `LockScreenTest` and `SecureWindowTest` compile but
+  have not run on a device, and the real `BiometricPrompt`
   and confirm-credential screens, the API 26–29 path, rotation during the prompt and the
   timeouts have not been tried on a device.
 - **`FLAG_SECURE` has not been checked on a device** (screenshot blocked, recent-apps
