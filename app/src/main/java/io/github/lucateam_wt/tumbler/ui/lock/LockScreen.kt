@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import io.github.lucateam_wt.tumbler.lock.AppLock
 import io.github.lucateam_wt.tumbler.lock.LockState
 
@@ -93,25 +95,28 @@ internal fun LockScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp)
+                .padding(horizontal = Spacing.l, vertical = Spacing.xl)
                 .testTag(LockTags.SCREEN),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_lock),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(16.dp))
+            // Decorative: the title says the app is locked.
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_lock),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(Spacing.m + Spacing.xs).size(40.dp),
+                )
+            }
+            Spacer(Modifier.height(Spacing.m))
             Text(
                 text = stringResource(R.string.lock_title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.s))
             val message = when {
                 state.paused -> R.string.lock_paused_message
                 state.failed -> R.string.lock_failed
@@ -133,7 +138,7 @@ internal fun LockScreen(
                         },
                     ),
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Spacing.l))
             if (state.paused) {
                 Button(
                     onClick = onOpenWhilePaused,

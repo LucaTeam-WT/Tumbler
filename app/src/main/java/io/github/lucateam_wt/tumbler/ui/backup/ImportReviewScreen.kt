@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import io.github.lucateam_wt.tumbler.backup.ConflictDecision
 import io.github.lucateam_wt.tumbler.backup.ConflictReason
 
@@ -87,8 +87,8 @@ internal fun ImportReviewScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        .padding(horizontal = Spacing.m, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onCancel, modifier = Modifier.testTag(BackupTags.REVIEW_CANCEL)) {
@@ -113,7 +113,7 @@ internal fun ImportReviewScreen(
                 NoticeCard(
                     notice,
                     modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                        .padding(start = Spacing.m, end = Spacing.m, top = Spacing.s)
                         .testTag(BackupTags.REVIEW_NOTICE),
                 )
             }
@@ -122,11 +122,11 @@ internal fun ImportReviewScreen(
                     .fillMaxWidth()
                     .weight(1f),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
+                    start = Spacing.m,
+                    end = Spacing.m,
+                    top = Spacing.s,
                     // The list runs under the bottom bar, as before.
-                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + Spacing.m,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -137,7 +137,7 @@ internal fun ImportReviewScreen(
                             text = stringResource(R.string.backup_review_conflicts_header),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier
-                                .padding(top = 8.dp)
+                                .padding(top = Spacing.s)
                                 .semantics { heading() },
                         )
                     }
@@ -167,7 +167,7 @@ private fun NoticeCard(notice: ReviewNotice, modifier: Modifier = Modifier) {
                 },
             ),
             modifier = Modifier
-                .padding(16.dp)
+                .padding(Spacing.m)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
@@ -175,8 +175,12 @@ private fun NoticeCard(notice: ReviewNotice, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SummaryCard(review: PlanReview, nothingToImport: Boolean) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             SummaryLine(stringResource(R.string.backup_review_new), review.newAccounts)
             SummaryLine(stringResource(R.string.backup_review_identical), review.identical)
             SummaryLine(stringResource(R.string.backup_review_conflicts), review.conflicts.size)
@@ -198,7 +202,7 @@ private fun SummaryLine(label: String, count: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(count.toString(), style = MaterialTheme.typography.titleMedium)
@@ -207,8 +211,12 @@ private fun SummaryLine(label: String, count: Int) {
 
 @Composable
 private fun ConflictCard(row: ConflictRow, onDecision: (Int, ConflictDecision) -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(BackupTags.conflict(row.index))) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag(BackupTags.conflict(row.index)),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 text = stringResource(R.string.backup_review_imported, row.imported.displayName()),
                 style = MaterialTheme.typography.titleSmall,
@@ -239,7 +247,7 @@ private fun ConflictCard(row: ConflictRow, onDecision: (Int, ConflictDecision) -
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Column(Modifier.padding(top = 4.dp).selectableGroup()) {
+            Column(Modifier.padding(top = Spacing.xs).selectableGroup()) {
                 for (choice in row.choices) ChoiceRow(row, choice, onDecision)
             }
         }
@@ -260,7 +268,7 @@ private fun ChoiceRow(row: ConflictRow, choice: ConflictDecision, onDecision: (I
                 onClick = { onDecision(row.index, choice) },
             )
             .testTag(BackupTags.choice(row.index, choice))
-            .padding(vertical = 8.dp),
+            .padding(vertical = Spacing.s),
         verticalAlignment = Alignment.Top,
     ) {
         // The row is the control; the radio button only shows its state.

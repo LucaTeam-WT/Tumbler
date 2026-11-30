@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.lucateam_wt.tumbler.R
+import io.github.lucateam_wt.tumbler.ui.theme.Spacing
 import io.github.lucateam_wt.tumbler.ui.accounts.AccountListUiState
 import io.github.lucateam_wt.tumbler.ui.accounts.writesBlocked
 
@@ -127,12 +128,12 @@ private fun DrawerSectionTitle(@StringRes label: Int) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .padding(horizontal = 28.dp, vertical = 16.dp)
+            .padding(horizontal = 28.dp, vertical = Spacing.m)
             .semantics { heading() },
     )
 }
 
 @Composable
 private fun DrawerDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+    HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = Spacing.s))
 }
