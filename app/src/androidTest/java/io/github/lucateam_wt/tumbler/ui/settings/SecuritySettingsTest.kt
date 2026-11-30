@@ -103,7 +103,29 @@ class SecuritySettingsTest {
         composeRule.waitForIdle()
     }
 
+    /**
+     * A node by its tag in the merged tree, the nodes TalkBack focuses. Only for tags on a whole
+     * row (a merging `toggleable` / `selectable`) or on a node that merges nothing: a tag inside
+     * a merging row is not in the merged tree (a merged node keeps its own tag, not its
+     * children's).
+     */
     private fun tag(tag: String) = composeRule.onNodeWithTag(tag).performScrollTo()
+
+    /**
+     * The app lock row explains [summary]: TalkBack's node for the row (one merged switch) holds
+     * the title and that text, and the summary line itself (tagged inside the row, so found in
+     * the unmerged tree) shows it.
+     */
+    private fun assertAppLockRowExplains(summary: Int) {
+        val text = string(summary)
+        tag(SettingsTags.APP_LOCK)
+            .assert(hasText(string(R.string.settings_app_lock)))
+            .assert(hasText(text))
+        composeRule.onNodeWithTag(SettingsTags.APP_LOCK_SUMMARY, useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assert(hasText(text))
+    }
 
     @Test
     fun theSectionHasAHeadingAndTheDefaults() {
@@ -193,7 +215,7 @@ class SecuritySettingsTest {
         show()
 
         tag(SettingsTags.APP_LOCK).assertIsOff().assertIsNotEnabled()
-        tag(SettingsTags.APP_LOCK_SUMMARY).assert(hasText(string(R.string.settings_app_lock_unavailable)))
+        assertAppLockRowExplains(R.string.settings_app_lock_unavailable)
         assertEquals(emptyList<AuthPurpose>(), authenticator.prompts)
     }
 
@@ -202,7 +224,7 @@ class SecuritySettingsTest {
         authenticator.available = false
         show(lockOn = true)
 
-        tag(SettingsTags.APP_LOCK_SUMMARY).assert(hasText(string(R.string.settings_app_lock_paused)))
+        assertAppLockRowExplains(R.string.settings_app_lock_paused)
         tag(SettingsTags.APP_LOCK).assertIsOn().assertIsEnabled().performClick()
 
         tag(SettingsTags.APP_LOCK).assertIsOff()
